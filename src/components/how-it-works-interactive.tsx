@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { HowItWorksStage, type StageId } from "@/components/how-it-works-stage";
 import { HashDiffIcon, HashMatchIcon, SealLockIcon, StatusRing } from "@/components/icons";
 
-const AUTO_PLAY_MS = 3800;
+const AUTO_PLAY_MS = 4500;
 
 interface StageMeta {
   id: StageId;
@@ -22,7 +22,7 @@ const STAGES: StageMeta[] = [
     id: "fund",
     index: "01",
     label: "Fund Escrow",
-    caption: "Maintainer locks 100.00 Testnet USDC via Cavos seedless signing into Trustless Work V1.",
+    caption: "Maintainer locks 5.00 Testnet USDC via Cavos seedless signing into one Trustless Work V1 escrow.",
     code: "HTTP 200 · ESCROW_FUNDED",
     tone: "gilt",
   },
@@ -30,7 +30,7 @@ const STAGES: StageMeta[] = [
     id: "prove",
     index: "02",
     label: "Prove Bug (20%)",
-    caption: "Failing reproduction test PR #4 locks its SHA-256 digest and releases 20.00 USDC to Bug Prover.",
+    caption: "Failing reproduction test PR #1 locks its SHA-256 digest and releases 1.00 USDC to the Bug Prover.",
     code: "HTTP 200 · M1_RELEASED",
     tone: "gilt",
   },
@@ -38,7 +38,7 @@ const STAGES: StageMeta[] = [
     id: "tamper",
     index: "03",
     label: "Tamper Guard (422)",
-    caption: "Edited test PR #5 diverges from locked SHA-256; payout is blocked while 80.00 USDC stays safe.",
+    caption: "Edited test PR #2 diverges from locked SHA-256; payout is blocked while 4.00 USDC stays protected.",
     code: "HTTP 422 · TEST_HASH_MISMATCH",
     tone: "negative",
   },
@@ -46,7 +46,7 @@ const STAGES: StageMeta[] = [
     id: "fix",
     index: "04",
     label: "Verify Fix (80%)",
-    caption: "Unmodified test PR #6 passes with M1 === M2; 80.00 USDC settles automatically to Bug Fixer.",
+    caption: "Unmodified test PR #3 passes with M1 === M2; 4.00 USDC settles automatically to the Bug Fixer.",
     code: "HTTP 200 · M2_RELEASED",
     tone: "violet",
   },

@@ -1,6 +1,14 @@
 "use client";
 
+import { Bug, Code2, FileCode2, GitPullRequest, ShieldAlert, Terminal } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { HashDiffIcon, HashMatchIcon, SealLockIcon } from "@/components/icons";
+import {
+  CavosLogo,
+  GitHubLogo,
+  StellarLogo,
+  TrustlessWorkLogo,
+} from "@/components/sponsor-icons";
 
 export type StageId = "fund" | "prove" | "tamper" | "fix";
 
@@ -24,892 +32,761 @@ export function HowItWorksStage({ stageId, cycle }: HowItWorksStageProps) {
   const m2Paid = isFix;
   const hashLocked = isProve || isTamper || isFix;
 
-  // Vault bar inner width (max 192px)
-  const m1BarWidth = m1Paid ? 38.4 : 0;
-  const m2BarWidth = m2Paid ? 153.6 : 0;
-  const vaultFillWidth = isFund ? 192 : isProve || isTamper ? 153.6 : 0;
+  const vaultRemaining = isFund
+    ? "5.00"
+    : isProve || isTamper
+      ? "4.00"
+      : "0.00";
 
-  const ciSubLabel = isFund
-    ? "Workflow armed"
-    : isProve
-      ? "PR #4 · FAIL"
-      : isTamper
-        ? "PR #5 · Edited PASS"
-        : "PR #6 · Valid PASS";
+  const vaultProgressPct = isFund ? 100 : isProve || isTamper ? 80 : 0;
 
   return (
     <div
       data-testid="how-it-works-stage"
-      className="relative overflow-hidden rounded-xl border border-line-subtle bg-surface-elevated/65 p-2 sm:p-4"
+      className="relative overflow-hidden rounded-2xl border border-line-subtle bg-surface-elevated/65 p-3 sm:p-5"
     >
-      <svg
-        viewBox="0 0 840 280"
-        className="block h-auto w-full select-none"
-        role="img"
-        aria-label={`Animated deterministic settlement diagram: stage ${stageId}`}
-      >
-        <defs>
-          <linearGradient id="buruu-scan-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--brand-gilt)" stopOpacity="0" />
-            <stop offset="50%" stopColor="var(--brand-gilt)" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="var(--brand-gilt)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
-        {/* Subtle structural rails */}
-        {/* Path 1: Maintainer -> Vault */}
-        <path
-          d="M 196 61 C 248 61, 256 105, 300 105"
-          fill="none"
-          stroke={isFund ? "var(--brand-gilt)" : "var(--line)"}
-          strokeWidth={isFund ? 1.75 : 1.25}
-          strokeDasharray="4 4"
-          className={isFund && !reduced ? "pipeline-dash" : ""}
-        />
-        {/* Path 2: GitHub Actions -> SHA-256 Gate */}
-        <path
-          d="M 196 219 C 248 219, 256 184, 300 184"
-          fill="none"
-          stroke={
-            isTamper
-              ? "var(--negative)"
-              : isProve || isFix
-                ? "var(--brand-gilt)"
-                : "var(--line)"
-          }
-          strokeWidth={isProve || isTamper || isFix ? 1.75 : 1.25}
-          strokeDasharray="4 4"
-          className={(isProve || isFix) && !reduced ? "pipeline-dash" : ""}
-        />
-        {/* Path 3: Vault -> Bug Prover (20%) */}
-        <path
-          d="M 540 105 C 584 105, 592 61, 644 61"
-          fill="none"
-          stroke={m1Paid ? "var(--brand-gilt)" : "var(--line)"}
-          strokeWidth={isProve ? 1.85 : 1.25}
-          strokeDasharray="4 4"
-          className={isProve && !reduced ? "pipeline-dash" : ""}
-        />
-        {/* Path 4: Vault -> Bug Fixer (80%) */}
-        <path
-          d="M 540 184 C 584 184, 592 219, 644 219"
-          fill="none"
-          stroke={
-            isFix
-              ? "var(--route-violet)"
-              : isTamper
-                ? "var(--negative)"
-                : "var(--line)"
-          }
-          strokeWidth={isFix ? 1.85 : 1.25}
-          strokeDasharray="4 4"
-          className={isFix && !reduced ? "pipeline-dash" : ""}
-        />
-
-        {/* NODE 1 (Top-Left): Maintainer · Cavos */}
-        <g>
-          <rect
-            x="24"
-            y="26"
-            width="172"
-            height="70"
-            rx="12"
-            fill="var(--surface)"
+      {/* TOP LAYER (Option A): Visual 3-Column Settlement Flow Graph with Animated Signal Trails */}
+      <div className="relative">
+        {/* Desktop Animated Connector Overlay (hidden on mobile) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 960 272"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+        >
+          {/* Rail 1: Maintainer (Top-Left) -> Escrow Vault (Top-Center) */}
+          <path
+            d="M 272 64 C 304 64, 304 72, 336 72"
+            fill="none"
             stroke={isFund ? "var(--brand-gilt)" : "var(--line)"}
-            strokeWidth={isFund ? 1.5 : 1}
+            strokeWidth={isFund ? 2 : 1.25}
+            strokeDasharray="4 4"
+            className={isFund && !reduced ? "pipeline-dash" : ""}
           />
-          <circle
-            cx="42"
-            cy="46"
-            r="4"
-            fill={isFund ? "var(--brand-gilt)" : "var(--ink-subtle)"}
-          />
-          <text
-            x="54"
-            y="50"
-            fill="var(--ink)"
-            fontSize="12"
-            fontWeight="500"
-            fontFamily="var(--font-sans)"
-          >
-            Maintainer · Cavos
-          </text>
-          <text
-            x="40"
-            y="72"
-            fill="var(--ink-muted)"
-            fontSize="10.5"
-            fontFamily="var(--font-mono)"
-          >
-            {isFund ? "signXdr(100 USDC)" : "Seedless G... wallet"}
-          </text>
-        </g>
-
-        {/* NODE 2 (Bottom-Left): GitHub Actions CI */}
-        <g>
-          <rect
-            x="24"
-            y="184"
-            width="172"
-            height="70"
-            rx="12"
-            fill="var(--surface)"
-            stroke={
-              isTamper
-                ? "var(--negative)"
-                : isProve || isFix
-                  ? "var(--brand-gilt)"
-                  : "var(--line)"
-            }
-            strokeWidth={isProve || isTamper || isFix ? 1.5 : 1}
-          />
-          <circle
-            cx="42"
-            cy="204"
-            r="4"
-            fill={
-              isTamper
-                ? "var(--negative)"
-                : isProve || isFix
-                  ? "var(--brand-gilt)"
-                  : "var(--ink-subtle)"
-            }
-          />
-          <text
-            x="54"
-            y="208"
-            fill="var(--ink)"
-            fontSize="12"
-            fontWeight="500"
-            fontFamily="var(--font-sans)"
-          >
-            GitHub Actions CI
-          </text>
-          <text
-            x="40"
-            y="230"
-            fill={isTamper ? "var(--negative)" : "var(--ink-muted)"}
-            fontSize="10.5"
-            fontFamily="var(--font-mono)"
-          >
-            {ciSubLabel}
-          </text>
-        </g>
-
-        {/* CENTER HUB: Trustless Work V1 Vault & SHA-256 Gate */}
-        <g>
-          {/* Outer dashed architectural halo */}
-          <rect
-            x="293"
-            y="21"
-            width="254"
-            height="238"
-            rx="18"
+          {/* Rail 2: GitHub Actions (Bottom-Left) -> SHA-256 Gate (Bottom-Center) */}
+          <path
+            d="M 272 208 C 304 208, 304 204, 336 204"
             fill="none"
             stroke={
               isTamper
                 ? "var(--negative)"
-                : isFix
-                  ? "var(--positive)"
-                  : hashLocked || isFund
-                    ? "var(--brand-gilt)"
-                    : "var(--line)"
+                : isProve || isFix
+                  ? "var(--brand-gilt)"
+                  : "var(--line)"
             }
-            strokeOpacity={isFund || hashLocked ? 0.45 : 0.3}
-            strokeWidth="1"
-            strokeDasharray="3 4"
+            strokeWidth={isProve || isTamper || isFix ? 2 : 1.25}
+            strokeDasharray="4 4"
+            className={(isProve || isFix) && !reduced ? "pipeline-dash" : ""}
           />
-
-          {/* Hub Surface */}
-          <rect
-            x="300"
-            y="28"
-            width="240"
-            height="224"
-            rx="14"
-            fill="var(--surface)"
-            stroke={
-              isTamper
-                ? "var(--negative)"
-                : isFix
-                  ? "var(--positive)"
-                  : "var(--brand-gilt)"
-            }
-            strokeWidth="1.5"
-          />
-
-          {/* Top Section: Trustless Work Vault */}
-          <text
-            x="320"
-            y="53"
-            fill="var(--ink-subtle)"
-            fontSize="10"
-            fontWeight="500"
-            letterSpacing="0.06em"
-            fontFamily="var(--font-mono)"
-          >
-            TRUSTLESS WORK VAULT
-          </text>
-          <text
-            x="520"
-            y="53"
-            textAnchor="end"
-            fill={isFix ? "var(--positive)" : "var(--ink)"}
-            fontSize="11"
-            fontWeight="600"
-            fontFamily="var(--font-mono)"
-          >
-            {isFund
-              ? "100.00 USDC"
-              : isProve || isTamper
-                ? "80.00 LOCKED"
-                : "100% SETTLED"}
-          </text>
-
-          {/* Vault Progress Track */}
-          <rect
-            x="320"
-            y="66"
-            width="192"
-            height="10"
-            rx="5"
-            fill="var(--surface-elevated)"
-            stroke="var(--line)"
-            strokeWidth="0.75"
-          />
-          {/* Vault Remaining Locked Fill */}
-          <motion.rect
-            x={320 + m1BarWidth}
-            y="66"
-            height="10"
-            rx="5"
-            fill="var(--line)"
-            initial={false}
-            animate={{ width: vaultFillWidth }}
-            transition={
-              reduced
-                ? { duration: 0.01 }
-                : { duration: 0.52, ease: EASE_SMOOTH }
-            }
-          />
-          {/* Released M1 Segment (Gilt 20%) */}
-          <motion.rect
-            x="320"
-            y="66"
-            height="10"
-            rx="5"
-            fill="var(--brand-gilt)"
-            initial={false}
-            animate={{ width: m1BarWidth }}
-            transition={
-              reduced
-                ? { duration: 0.01 }
-                : { duration: 0.52, ease: EASE_SMOOTH, delay: isProve ? 0.55 : 0 }
-            }
-          />
-          {/* Released M2 Segment (Violet 80%) */}
-          <motion.rect
-            x={320 + m1BarWidth}
-            y="66"
-            height="10"
-            rx="5"
-            fill="var(--route-violet)"
-            initial={false}
-            animate={{ width: m2BarWidth }}
-            transition={
-              reduced
-                ? { duration: 0.01 }
-                : { duration: 0.52, ease: EASE_SMOOTH, delay: isFix ? 0.55 : 0 }
-            }
-          />
-
-          <text
-            x="320"
-            y="95"
-            fill="var(--ink-muted)"
-            fontSize="10"
-            fontFamily="var(--font-mono)"
-          >
-            M1 20% {m1Paid ? "PAID" : "LOCKED"}
-          </text>
-          <text
-            x="512"
-            y="95"
-            textAnchor="end"
-            fill={
-              isFix
-                ? "var(--positive)"
-                : isTamper
-                  ? "var(--negative)"
-                  : "var(--ink-muted)"
-            }
-            fontSize="10"
-            fontFamily="var(--font-mono)"
-          >
-            M2 80% {m2Paid ? "PAID" : isTamper ? "BLOCKED" : "LOCKED"}
-          </text>
-
-          {/* Hairline Divider inside Hub */}
-          <line
-            x1="316"
-            y1="116"
-            x2="524"
-            y2="116"
-            stroke="var(--line)"
-            strokeWidth="1"
-          />
-
-          {/* Bottom Section: SHA-256 Lock Gate */}
-          <text
-            x="320"
-            y="140"
-            fill={isTamper ? "var(--negative)" : "var(--brand-gilt)"}
-            fontSize="10.5"
-            fontWeight="600"
-            letterSpacing="0.05em"
-            fontFamily="var(--font-mono)"
-          >
-            SHA-256 LOCK GATE
-          </text>
-          <text
-            x="520"
-            y="140"
-            textAnchor="end"
-            fill={
-              isTamper
-                ? "var(--negative)"
-                : isFix
-                  ? "var(--positive)"
-                  : hashLocked
-                    ? "var(--brand-gilt)"
-                    : "var(--ink-subtle)"
-            }
-            fontSize="10"
-            fontWeight="600"
-            fontFamily="var(--font-mono)"
-          >
-            {isFund
-              ? "UNLOCKED"
-              : isProve
-                ? "LOCKED"
-                : isTamper
-                  ? "422 BLOCKED"
-                  : "M1 === M2"}
-          </text>
-
-          {/* Digest Well */}
-          <rect
-            x="320"
-            y="154"
-            width="200"
-            height="78"
-            rx="9"
-            fill="var(--surface-elevated)"
-            stroke={
-              isTamper
-                ? "var(--negative)"
-                : isFix
-                  ? "var(--positive)"
-                  : hashLocked
-                    ? "var(--brand-gilt)"
-                    : "var(--line)"
-            }
-            strokeWidth={isTamper || isProve || isFix ? 1.25 : 0.75}
-          />
-
-          {/* Animated Scan Sweep on Prove / Fix */}
-          <AnimatePresence>
-            {(isProve || isFix) && !reduced && (
-              <motion.rect
-                key={`scan-${animKey}`}
-                x="322"
-                width="196"
-                height="18"
-                rx="4"
-                fill="url(#buruu-scan-grad)"
-                initial={{ y: 156, opacity: 0 }}
-                animate={{ y: [156, 212, 156], opacity: [0, 1, 0] }}
-                transition={{ duration: 1.1, delay: 0.35, ease: "easeInOut" }}
-              />
-            )}
-          </AnimatePresence>
-
-          {/* Crimson Shockwave on Tamper 422 */}
-          <AnimatePresence>
-            {isTamper && !reduced && (
-              <motion.rect
-                key={`shock-${animKey}`}
-                x="320"
-                y="154"
-                width="200"
-                height="78"
-                rx="9"
-                fill="none"
-                stroke="var(--negative)"
-                strokeWidth="2"
-                initial={{ opacity: 0.85, scale: 1 }}
-                animate={{ opacity: 0, scale: 1.07 }}
-                transition={{ duration: 0.65, delay: 0.45, ease: "easeOut" }}
-                style={{ transformOrigin: "420px 193px" }}
-              />
-            )}
-          </AnimatePresence>
-
-          {/* Digest Readout Inside Well */}
-          <text
-            x="332"
-            y="177"
-            fill="var(--ink-subtle)"
-            fontSize="9.5"
-            fontFamily="var(--font-mono)"
-          >
-            {isTamper ? "LOCKED M1:" : "TEST FILE:"}
-          </text>
-          <text
-            x="402"
-            y="177"
-            fill="var(--ink)"
-            fontSize="9.5"
-            fontFamily="var(--font-mono)"
-          >
-            {isTamper ? "a84f3d9c...789a" : "pricing.repro.test.ts"}
-          </text>
-
-          <text
-            x="332"
-            y="198"
-            fill="var(--ink-subtle)"
-            fontSize="9.5"
-            fontFamily="var(--font-mono)"
-          >
-            {isTamper ? "PR #5 HASH:" : "DIGEST:"}
-          </text>
-          <text
-            x="402"
-            y="198"
-            fill={
-              isTamper
-                ? "var(--negative)"
-                : isFix
-                  ? "var(--positive)"
-                  : hashLocked
-                    ? "var(--brand-gilt)"
-                    : "var(--ink-muted)"
-            }
-            fontSize="9.5"
-            fontWeight="600"
-            fontFamily="var(--font-mono)"
-          >
-            {isFund
-              ? "awaiting M1..."
-              : isTamper
-                ? "9f10c44e...1c2d"
-                : "a84f3d9c...789a"}
-          </text>
-
-          <text
-            x="332"
-            y="220"
-            fill={
-              isTamper
-                ? "var(--negative)"
-                : isFix || isProve
-                  ? "var(--positive)"
-                  : "var(--ink-subtle)"
-            }
-            fontSize="9.5"
-            fontWeight="600"
-            fontFamily="var(--font-mono)"
-          >
-            {isFund
-              ? "STATUS: ARMED"
-              : isProve
-                ? "VERDICT: LOCKED -> PAY 20%"
-                : isTamper
-                  ? "9f10... ≠ a84f... · 422 REJECTED"
-                  : "MATCH CONFIRMED -> PAY 80%"}
-          </text>
-        </g>
-
-        {/* NODE 3 (Top-Right): Bug Prover (20%) */}
-        <g>
-          {/* 600ms Concentric Payout Ripple on Stage 2 */}
-          <AnimatePresence>
-            {isProve && !reduced && (
-              <motion.rect
-                key={`ripple-m1-${animKey}`}
-                x="644"
-                y="26"
-                width="172"
-                height="70"
-                rx="12"
-                fill="none"
-                stroke="var(--positive)"
-                strokeWidth="2"
-                initial={{ opacity: 0, scale: 1 }}
-                animate={{ opacity: [0, 0.7, 0], scale: [1, 1.09, 1.14] }}
-                transition={{ duration: 0.65, delay: 1.05, ease: "easeOut" }}
-                style={{ transformOrigin: "730px 61px" }}
-              />
-            )}
-          </AnimatePresence>
-
-          <rect
-            x="644"
-            y="26"
-            width="172"
-            height="70"
-            rx="12"
-            fill="var(--surface)"
+          {/* Rail 3: Escrow Vault (Top-Center) -> Bug Prover 20% (Top-Right) */}
+          <path
+            d="M 624 72 C 656 72, 656 64, 688 64"
+            fill="none"
             stroke={m1Paid ? "var(--positive)" : "var(--line)"}
-            strokeWidth={isProve ? 1.6 : 1}
+            strokeWidth={isProve ? 2 : 1.25}
+            strokeDasharray="4 4"
+            className={isProve && !reduced ? "pipeline-dash" : ""}
           />
-          <circle
-            cx="662"
-            cy="46"
-            r="4"
-            fill={m1Paid ? "var(--positive)" : "var(--ink-subtle)"}
-          />
-          <text
-            x="674"
-            y="50"
-            fill="var(--ink)"
-            fontSize="12"
-            fontWeight="500"
-            fontFamily="var(--font-sans)"
-          >
-            Bug Prover (20%)
-          </text>
-          <text
-            x="660"
-            y="72"
-            fill={m1Paid ? "var(--positive)" : "var(--ink-muted)"}
-            fontSize="10.5"
-            fontWeight={m1Paid ? "600" : "400"}
-            fontFamily="var(--font-mono)"
-          >
-            {m1Paid ? "+20.00 USDC RELEASED" : "20.00 USDC pending"}
-          </text>
-        </g>
-
-        {/* NODE 4 (Bottom-Right): Bug Fixer (80%) */}
-        <g>
-          {/* 600ms Concentric Payout Ripple on Stage 4 */}
-          <AnimatePresence>
-            {isFix && !reduced && (
-              <motion.rect
-                key={`ripple-m2-${animKey}`}
-                x="644"
-                y="184"
-                width="172"
-                height="70"
-                rx="12"
-                fill="none"
-                stroke="var(--positive)"
-                strokeWidth="2"
-                initial={{ opacity: 0, scale: 1 }}
-                animate={{ opacity: [0, 0.75, 0], scale: [1, 1.09, 1.14] }}
-                transition={{ duration: 0.65, delay: 1.05, ease: "easeOut" }}
-                style={{ transformOrigin: "730px 219px" }}
-              />
-            )}
-          </AnimatePresence>
-
-          <rect
-            x="644"
-            y="184"
-            width="172"
-            height="70"
-            rx="12"
-            fill="var(--surface)"
+          {/* Rail 4: Escrow Vault (Bottom-Center) -> Bug Fixer 80% (Bottom-Right) */}
+          <path
+            d="M 624 204 C 656 204, 656 208, 688 208"
+            fill="none"
             stroke={
-              m2Paid
-                ? "var(--positive)"
+              isFix
+                ? "var(--route-violet)"
                 : isTamper
                   ? "var(--negative)"
                   : "var(--line)"
             }
-            strokeWidth={isFix || isTamper ? 1.5 : 1}
+            strokeWidth={isFix || isTamper ? 2 : 1.25}
+            strokeDasharray="4 4"
+            className={isFix && !reduced ? "pipeline-dash" : ""}
           />
-          <circle
-            cx="662"
-            cy="204"
-            r="4"
-            fill={
-              m2Paid
-                ? "var(--positive)"
-                : isTamper
-                  ? "var(--negative)"
-                  : "var(--ink-subtle)"
-            }
-          />
-          <text
-            x="674"
-            y="208"
-            fill="var(--ink)"
-            fontSize="12"
-            fontWeight="500"
-            fontFamily="var(--font-sans)"
-          >
-            Bug Fixer (80%)
-          </text>
-          <text
-            x="660"
-            y="230"
-            fill={
-              m2Paid
-                ? "var(--positive)"
-                : isTamper
-                  ? "var(--negative)"
-                  : "var(--ink-muted)"
-            }
-            fontSize="10.5"
-            fontWeight={m2Paid || isTamper ? "600" : "400"}
-            fontFamily="var(--font-mono)"
-          >
-            {m2Paid
-              ? "+80.00 USDC RELEASED"
-              : isTamper
-                ? "80.00 USDC BLOCKED"
-                : "80.00 USDC locked"}
-          </text>
-        </g>
 
-        {/* ANIMATED FLYING PACKETS */}
-        <AnimatePresence mode="wait">
-          {/* Stage 01: 100 USDC packet Maintainer -> Vault */}
-          {isFund && (
-            <motion.g
+          {/* Animated Signal Packets */}
+          {!reduced && isFund && (
+            <motion.circle
               key={`pkt-fund-${animKey}`}
-              initial={reduced ? { x: 248, y: 84, opacity: 1 } : { x: 190, y: 61, opacity: 0 }}
-              animate={
-                reduced
-                  ? { x: 248, y: 84, opacity: 1 }
-                  : { x: [190, 248, 294], y: [61, 82, 105], opacity: [0, 1, 1, 0] }
-              }
-              transition={
-                reduced ? { duration: 0.01 } : { duration: 1.05, ease: EASE_SMOOTH }
-              }
-            >
-              <rect
-                x="-34"
-                y="-11"
-                width="68"
-                height="22"
-                rx="11"
-                fill="var(--surface)"
-                stroke="var(--brand-gilt)"
-                strokeWidth="1.5"
-              />
-              <text
-                x="0"
-                y="3.5"
-                textAnchor="middle"
+              r="5"
+              fill="var(--brand-gilt)"
+              initial={{ cx: 272, cy: 64, opacity: 0 }}
+              animate={{ cx: [272, 304, 336], cy: [64, 68, 72], opacity: [0, 1, 1, 0] }}
+              transition={{ duration: 1.15, ease: EASE_SMOOTH, repeat: Infinity, repeatDelay: 0.9 }}
+            />
+          )}
+
+          {!reduced && isProve && (
+            <>
+              <motion.circle
+                key={`pkt-prove-in-${animKey}`}
+                r="5"
                 fill="var(--brand-gilt)"
-                fontSize="9.5"
-                fontWeight="600"
-                fontFamily="var(--font-mono)"
-              >
-                100 USDC
-              </text>
-            </motion.g>
-          )}
-
-          {/* Stage 02: PR #4 FAIL -> Gate, then 20 USDC -> Bug Prover */}
-          {isProve && (
-            <g key={`pkt-prove-${animKey}`}>
-              <motion.g
-                initial={reduced ? { x: 248, y: 200, opacity: 1 } : { x: 192, y: 219, opacity: 0 }}
-                animate={
-                  reduced
-                    ? { x: 248, y: 200, opacity: 1 }
-                    : { x: [192, 248, 294], y: [219, 202, 184], opacity: [0, 1, 1, 0] }
-                }
-                transition={
-                  reduced ? { duration: 0.01 } : { duration: 0.7, ease: EASE_SMOOTH }
-                }
-              >
-                <rect
-                  x="-36"
-                  y="-11"
-                  width="72"
-                  height="22"
-                  rx="11"
-                  fill="var(--surface)"
-                  stroke="var(--brand-gilt)"
-                  strokeWidth="1.4"
-                />
-                <text
-                  x="0"
-                  y="3.5"
-                  textAnchor="middle"
-                  fill="var(--ink)"
-                  fontSize="9.5"
-                  fontWeight="600"
-                  fontFamily="var(--font-mono)"
-                >
-                  PR #4 FAIL
-                </text>
-              </motion.g>
-
-              <motion.g
-                initial={reduced ? { x: 592, y: 82, opacity: 1 } : { x: 544, y: 105, opacity: 0 }}
-                animate={
-                  reduced
-                    ? { x: 592, y: 82, opacity: 1 }
-                    : { x: [544, 592, 642], y: [105, 82, 61], opacity: [0, 1, 1, 0] }
-                }
-                transition={
-                  reduced
-                    ? { duration: 0.01 }
-                    : { duration: 0.75, delay: 0.55, ease: EASE_SMOOTH }
-                }
-              >
-                <rect
-                  x="-32"
-                  y="-11"
-                  width="64"
-                  height="22"
-                  rx="11"
-                  fill="var(--surface)"
-                  stroke="var(--brand-gilt)"
-                  strokeWidth="1.5"
-                />
-                <text
-                  x="0"
-                  y="3.5"
-                  textAnchor="middle"
-                  fill="var(--brand-gilt)"
-                  fontSize="9.5"
-                  fontWeight="600"
-                  fontFamily="var(--font-mono)"
-                >
-                  20 USDC
-                </text>
-              </motion.g>
-            </g>
-          )}
-
-          {/* Stage 03: PR #5 Edited hits Gate & rebounds with 422 */}
-          {isTamper && (
-            <motion.g
-              key={`pkt-tamper-${animKey}`}
-              initial={reduced ? { x: 244, y: 204, opacity: 1 } : { x: 192, y: 219, opacity: 0 }}
-              animate={
-                reduced
-                  ? { x: 244, y: 204, opacity: 1 }
-                  : {
-                      x: [192, 290, 232, 246],
-                      y: [219, 184, 206, 202],
-                      opacity: [0, 1, 1, 1],
-                    }
-              }
-              transition={
-                reduced
-                  ? { duration: 0.01 }
-                  : { duration: 0.95, times: [0, 0.45, 0.78, 1], ease: EASE_SMOOTH }
-              }
-            >
-              <rect
-                x="-40"
-                y="-11"
-                width="80"
-                height="22"
-                rx="11"
-                fill="var(--surface)"
-                stroke="var(--negative)"
-                strokeWidth="1.5"
+                initial={{ cx: 272, cy: 208, opacity: 0 }}
+                animate={{ cx: [272, 304, 336], cy: [208, 206, 204], opacity: [0, 1, 1, 0] }}
+                transition={{ duration: 0.9, ease: EASE_SMOOTH }}
               />
-              <text
-                x="0"
-                y="3.5"
-                textAnchor="middle"
-                fill="var(--negative)"
-                fontSize="9.5"
-                fontWeight="600"
-                fontFamily="var(--font-mono)"
-              >
-                422 BLOCKED
-              </text>
-            </motion.g>
+              <motion.circle
+                key={`pkt-prove-out-${animKey}`}
+                r="5"
+                fill="var(--positive)"
+                initial={{ cx: 624, cy: 72, opacity: 0 }}
+                animate={{ cx: [624, 656, 688], cy: [72, 68, 64], opacity: [0, 1, 1, 0] }}
+                transition={{ duration: 0.95, delay: 0.75, ease: EASE_SMOOTH }}
+              />
+            </>
           )}
 
-          {/* Stage 04: PR #6 Valid -> Gate, then 80 USDC Violet -> Bug Fixer */}
-          {isFix && (
-            <g key={`pkt-fix-${animKey}`}>
-              <motion.g
-                initial={reduced ? { x: 248, y: 200, opacity: 1 } : { x: 192, y: 219, opacity: 0 }}
-                animate={
-                  reduced
-                    ? { x: 248, y: 200, opacity: 1 }
-                    : { x: [192, 248, 294], y: [219, 202, 184], opacity: [0, 1, 1, 0] }
-                }
-                transition={
-                  reduced ? { duration: 0.01 } : { duration: 0.65, ease: EASE_SMOOTH }
-                }
-              >
-                <rect
-                  x="-38"
-                  y="-11"
-                  width="76"
-                  height="22"
-                  rx="11"
-                  fill="var(--surface)"
-                  stroke="var(--positive)"
-                  strokeWidth="1.4"
-                />
-                <text
-                  x="0"
-                  y="3.5"
-                  textAnchor="middle"
-                  fill="var(--positive)"
-                  fontSize="9.5"
-                  fontWeight="600"
-                  fontFamily="var(--font-mono)"
-                >
-                  PR #6 PASS
-                </text>
-              </motion.g>
-
-              <motion.g
-                initial={reduced ? { x: 592, y: 202, opacity: 1 } : { x: 544, y: 184, opacity: 0 }}
-                animate={
-                  reduced
-                    ? { x: 592, y: 202, opacity: 1 }
-                    : { x: [544, 592, 642], y: [184, 202, 219], opacity: [0, 1, 1, 0] }
-                }
-                transition={
-                  reduced
-                    ? { duration: 0.01 }
-                    : { duration: 0.75, delay: 0.55, ease: EASE_SMOOTH }
-                }
-              >
-                <rect
-                  x="-32"
-                  y="-11"
-                  width="64"
-                  height="22"
-                  rx="11"
-                  fill="var(--surface)"
-                  stroke="var(--route-violet)"
-                  strokeWidth="1.6"
-                />
-                <text
-                  x="0"
-                  y="3.5"
-                  textAnchor="middle"
-                  fill="var(--route-violet)"
-                  fontSize="9.5"
-                  fontWeight="600"
-                  fontFamily="var(--font-mono)"
-                >
-                  80 USDC
-                </text>
-              </motion.g>
-            </g>
+          {!reduced && isTamper && (
+            <motion.circle
+              key={`pkt-tamper-${animKey}`}
+              r="5.5"
+              fill="var(--negative)"
+              initial={{ cx: 272, cy: 208, opacity: 0 }}
+              animate={{
+                cx: [272, 326, 292, 278],
+                cy: [208, 204, 206, 208],
+                opacity: [0, 1, 1, 0],
+              }}
+              transition={{ duration: 1.25, ease: EASE_SMOOTH }}
+            />
           )}
+
+          {!reduced && isFix && (
+            <>
+              <motion.circle
+                key={`pkt-fix-in-${animKey}`}
+                r="5"
+                fill="var(--positive)"
+                initial={{ cx: 272, cy: 208, opacity: 0 }}
+                animate={{ cx: [272, 304, 336], cy: [208, 206, 204], opacity: [0, 1, 1, 0] }}
+                transition={{ duration: 0.9, ease: EASE_SMOOTH }}
+              />
+              <motion.circle
+                key={`pkt-fix-out-${animKey}`}
+                r="5.5"
+                fill="var(--route-violet)"
+                initial={{ cx: 624, cy: 204, opacity: 0 }}
+                animate={{ cx: [624, 656, 688], cy: [204, 206, 208], opacity: [0, 1, 1, 0] }}
+                transition={{ duration: 0.95, delay: 0.75, ease: EASE_SMOOTH }}
+              />
+            </>
+          )}
+        </svg>
+
+        {/* 3-Column Visual Cards */}
+        <div className="relative z-10 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] lg:items-stretch lg:gap-12">
+          {/* LEFT COLUMN: Maintainer (Cavos) + GitHub Actions */}
+          <div className="flex flex-col justify-between gap-3">
+            {/* Node 1: Maintainer · Cavos */}
+            <motion.div
+              animate={{
+                scale: isFund && !reduced ? 1.015 : 1,
+                borderColor: isFund ? "var(--brand-gilt)" : "var(--line)",
+              }}
+              transition={{ duration: 0.35, ease: EASE_SMOOTH }}
+              className="flex flex-col justify-between rounded-xl border bg-surface p-3.5 shadow-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                    style={{ backgroundColor: "var(--matte-gilt-bg)" }}
+                  >
+                    <CavosLogo className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-ink">
+                      Maintainer
+                    </p>
+                    <p className="truncate font-mono text-[10.5px] text-ink-subtle">
+                      Cavos GitHub Wallet
+                    </p>
+                  </div>
+                </div>
+                <span
+                  style={
+                    isFund
+                      ? {
+                          backgroundColor: "var(--matte-gilt-bg)",
+                          color: "var(--matte-gilt-ink)",
+                        }
+                      : {
+                          backgroundColor: "var(--matte-neutral-bg)",
+                          color: "var(--matte-neutral-ink)",
+                        }
+                  }
+                  className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                >
+                  {isFund ? "-5.00 USDC" : "Funded"}
+                </span>
+              </div>
+
+              <div className="mt-2.5 flex items-center justify-between rounded-lg bg-surface-raised px-2.5 py-1.5 font-mono text-[10.5px]">
+                <span className="text-ink-muted">
+                  {isFund ? "wallet.signXdr()" : "disputeResolver"}
+                </span>
+                <span className="font-medium text-ink">GDNJX...EOH6</span>
+              </div>
+            </motion.div>
+
+            {/* Node 2: GitHub Actions CI */}
+            <motion.div
+              animate={{
+                scale: (isProve || isTamper || isFix) && !reduced ? 1.015 : 1,
+                borderColor: isTamper
+                  ? "var(--negative)"
+                  : isProve
+                    ? "var(--brand-gilt)"
+                    : isFix
+                      ? "var(--positive)"
+                      : "var(--line)",
+              }}
+              transition={{ duration: 0.35, ease: EASE_SMOOTH }}
+              className="flex flex-col justify-between rounded-xl border bg-surface p-3.5 shadow-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                    style={{
+                      backgroundColor: isTamper
+                        ? "var(--matte-negative-bg)"
+                        : isFix
+                          ? "var(--matte-positive-bg)"
+                          : "var(--matte-neutral-bg)",
+                      color: isTamper
+                        ? "var(--matte-negative-ink)"
+                        : isFix
+                          ? "var(--matte-positive-ink)"
+                          : "var(--ink)",
+                    }}
+                  >
+                    <GitHubLogo className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-ink">
+                      GitHub Actions CI
+                    </p>
+                    <p className="truncate font-mono text-[10.5px] text-ink-subtle">
+                      bounty-verify.yml
+                    </p>
+                  </div>
+                </div>
+                <span
+                  style={
+                    isTamper
+                      ? {
+                          backgroundColor: "var(--matte-negative-bg)",
+                          color: "var(--matte-negative-ink)",
+                        }
+                      : isProve
+                        ? {
+                            backgroundColor: "var(--matte-gilt-bg)",
+                            color: "var(--matte-gilt-ink)",
+                          }
+                        : isFix
+                          ? {
+                              backgroundColor: "var(--matte-positive-bg)",
+                              color: "var(--matte-positive-ink)",
+                            }
+                          : {
+                              backgroundColor: "var(--matte-neutral-bg)",
+                              color: "var(--matte-neutral-ink)",
+                            }
+                  }
+                  className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                >
+                  {isFund
+                    ? "Armed"
+                    : isProve
+                      ? "PR #1 · FAIL"
+                      : isTamper
+                        ? "PR #2 · TAMPER"
+                        : "PR #3 · PASS"}
+                </span>
+              </div>
+
+              <div className="mt-2.5 flex items-center justify-between rounded-lg bg-surface-raised px-2.5 py-1.5 font-mono text-[10.5px]">
+                <span className="text-ink-muted">HMAC-SHA256</span>
+                <span
+                  className={`font-medium ${
+                    isTamper
+                      ? "text-negative"
+                      : isFix
+                        ? "text-positive"
+                        : "text-ink"
+                  }`}
+                >
+                  {isFund
+                    ? "awaiting PR"
+                    : isTamper
+                      ? "b52ca1...dba39"
+                      : "d58517...b124f"}
+                </span>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* CENTER COLUMN: Trustless Work V1 Escrow Vault + SHA-256 Caliper Gate */}
+          <motion.div
+            key={isTamper ? `vault-shake-${animKey}` : "vault-steady"}
+            animate={
+              isTamper && !reduced
+                ? { x: [0, -5, 5, -3, 3, 0] }
+                : { x: 0 }
+            }
+            transition={{ duration: 0.42, ease: "easeOut" }}
+            className={`relative flex flex-col justify-between overflow-hidden rounded-xl border bg-surface p-4 shadow-sm ${
+              isTamper
+                ? "border-negative/60"
+                : hashLocked
+                  ? "border-brand-gilt"
+                  : "border-line"
+            }`}
+          >
+            {/* Subtle Scanning Beam on Prove / Fix */}
+            {!reduced && (isProve || isFix) && (
+              <motion.div
+                key={`scan-beam-${animKey}`}
+                initial={{ y: "-100%", opacity: 0 }}
+                animate={{ y: "260%", opacity: [0, 0.7, 0] }}
+                transition={{ duration: 1.05, ease: "linear" }}
+                className="pointer-events-none absolute inset-x-0 top-0 h-14"
+                style={{
+                  background:
+                    "linear-gradient(180deg, transparent, var(--brand-gilt-tint), transparent)",
+                }}
+              />
+            )}
+
+            {/* Vault Header with Trustless Work & Stellar Marks */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div
+                  className="flex h-8 w-8 items-center justify-center rounded-lg"
+                  style={{ backgroundColor: "var(--matte-neutral-bg)" }}
+                >
+                  <TrustlessWorkLogo className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-ink">
+                    Trustless Work V1 Escrow
+                  </p>
+                  <p className="inline-flex items-center gap-1 font-mono text-[10px] text-ink-subtle">
+                    <StellarLogo className="h-3 w-3" />
+                    <span>Stellar Testnet · Classic USDC</span>
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <motion.p
+                  key={`vault-bal-${vaultRemaining}`}
+                  initial={reduced ? false : { opacity: 0.4, y: -3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="font-mono text-base font-semibold tracking-tight text-ink tabular-nums"
+                >
+                  {vaultRemaining}
+                  <span className="ml-1 text-[10px] font-normal text-ink-muted">
+                    USDC
+                  </span>
+                </motion.p>
+                <p className="text-[10px] text-ink-subtle">in escrow</p>
+              </div>
+            </div>
+
+            {/* Animated 20/80 Liquid Split Bar */}
+            <div className="my-3 space-y-1.5">
+              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-surface-raised">
+                <motion.div
+                  initial={false}
+                  animate={{ width: `${vaultProgressPct}%` }}
+                  transition={{ duration: reduced ? 0.01 : 0.65, ease: EASE_SMOOTH }}
+                  className="flex h-full overflow-hidden rounded-full"
+                >
+                  {!m1Paid && (
+                    <div
+                      className="h-full shrink-0"
+                      style={{
+                        width: "20%",
+                        backgroundColor: "var(--brand-gilt-mid)",
+                      }}
+                    />
+                  )}
+                  {!m2Paid && (
+                    <div
+                      className="h-full flex-1"
+                      style={{ backgroundColor: "var(--route-violet)" }}
+                    />
+                  )}
+                </motion.div>
+              </div>
+              <div className="flex items-center justify-between font-mono text-[10px] text-ink-subtle tabular-nums">
+                <span className={m1Paid ? "text-positive" : ""}>
+                  M1 20%: {m1Paid ? "1.00 released" : "1.00 locked"}
+                </span>
+                <span
+                  className={
+                    m2Paid
+                      ? "text-positive"
+                      : isTamper
+                        ? "text-negative"
+                        : ""
+                  }
+                >
+                  M2 80%: {m2Paid ? "4.00 released" : isTamper ? "4.00 protected" : "4.00 locked"}
+                </span>
+              </div>
+            </div>
+
+            {/* SHA-256 Caliper Verification Gate */}
+            <div
+              className="rounded-lg p-2.5 transition-colors duration-200"
+              style={{
+                backgroundColor: isTamper
+                  ? "var(--matte-negative-bg)"
+                  : isFix
+                    ? "var(--matte-positive-bg)"
+                    : isProve
+                      ? "var(--matte-gilt-bg)"
+                      : "var(--surface-raised)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink">
+                  {isTamper ? (
+                    <HashDiffIcon className="h-3.5 w-3.5 text-negative" />
+                  ) : isFix ? (
+                    <HashMatchIcon className="h-3.5 w-3.5 text-positive" />
+                  ) : (
+                    <SealLockIcon className="h-3.5 w-3.5 text-brand-gilt" />
+                  )}
+                  <span>SHA-256 Caliper Gate</span>
+                </span>
+                <span
+                  className={`font-mono text-[10px] font-semibold ${
+                    isTamper
+                      ? "text-negative"
+                      : isFix
+                        ? "text-positive"
+                        : isProve
+                          ? "text-brand-gilt"
+                          : "text-ink-subtle"
+                  }`}
+                >
+                  {isFund
+                    ? "UNLOCKED"
+                    : isProve
+                      ? "LOCKED"
+                      : isTamper
+                        ? "422 MISMATCH"
+                        : "VERIFIED M1===M2"}
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[10px]">
+                <span className="truncate text-ink-muted">
+                  {isFund
+                    ? "Waiting for M1 failing test..."
+                    : "Lock: d5851758...420b124f"}
+                </span>
+                {isTamper && (
+                  <span className="shrink-0 font-semibold text-negative">
+                    ≠ b52ca137...
+                  </span>
+                )}
+                {isFix && (
+                  <span className="shrink-0 font-semibold text-positive">
+                    === exact
+                  </span>
+                )}
+              </div>
+            </div>
+          </motion.div>
+
+          {/* RIGHT COLUMN: Bug Prover (20%) + Bug Fixer (80%) */}
+          <div className="flex flex-col justify-between gap-3">
+            {/* Node 4: Bug Prover (20%) */}
+            <motion.div
+              animate={{
+                scale: isProve && !reduced ? 1.02 : 1,
+                borderColor: m1Paid ? "var(--positive)" : "var(--line)",
+              }}
+              transition={{ duration: 0.35, ease: EASE_SMOOTH }}
+              className="flex flex-col justify-between rounded-xl border bg-surface p-3.5 shadow-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                    style={{
+                      backgroundColor: m1Paid
+                        ? "var(--matte-positive-bg)"
+                        : "var(--matte-gilt-bg)",
+                      color: m1Paid
+                        ? "var(--matte-positive-ink)"
+                        : "var(--matte-gilt-ink)",
+                    }}
+                  >
+                    <Bug className="h-4.5 w-4.5" strokeWidth={1.8} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-ink">
+                      Bug Prover · 20%
+                    </p>
+                    <p className="truncate font-mono text-[10.5px] text-ink-subtle">
+                      GC2ZU...2G42
+                    </p>
+                  </div>
+                </div>
+                <span
+                  style={
+                    m1Paid
+                      ? {
+                          backgroundColor: "var(--matte-positive-bg)",
+                          color: "var(--matte-positive-ink)",
+                        }
+                      : {
+                          backgroundColor: "var(--matte-neutral-bg)",
+                          color: "var(--matte-neutral-ink)",
+                        }
+                  }
+                  className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                >
+                  {m1Paid ? "M1 Paid" : "Pending"}
+                </span>
+              </div>
+
+              <div className="mt-2.5 flex items-center justify-between rounded-lg bg-surface-raised px-2.5 py-1.5 font-mono text-[11px] tabular-nums">
+                <span className="text-ink-muted">Received</span>
+                <motion.span
+                  key={`prover-amt-${m1Paid}`}
+                  initial={reduced ? false : { scale: 0.9, opacity: 0.5 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className={`font-semibold ${
+                    m1Paid ? "text-positive" : "text-ink-subtle"
+                  }`}
+                >
+                  {m1Paid ? "+1.00 USDC" : "0.00 USDC"}
+                </motion.span>
+              </div>
+            </motion.div>
+
+            {/* Node 5: Bug Fixer (80%) */}
+            <motion.div
+              animate={{
+                scale: isFix && !reduced ? 1.02 : 1,
+                borderColor: isFix
+                  ? "var(--route-violet)"
+                  : isTamper
+                    ? "var(--negative)"
+                    : "var(--line)",
+              }}
+              transition={{ duration: 0.35, ease: EASE_SMOOTH }}
+              className="flex flex-col justify-between rounded-xl border bg-surface p-3.5 shadow-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                    style={{
+                      backgroundColor: isTamper
+                        ? "var(--matte-negative-bg)"
+                        : "var(--matte-violet-bg)",
+                      color: isTamper
+                        ? "var(--matte-negative-ink)"
+                        : "var(--matte-violet-ink)",
+                    }}
+                  >
+                    {isTamper ? (
+                      <ShieldAlert className="h-4.5 w-4.5" strokeWidth={1.8} />
+                    ) : (
+                      <Code2 className="h-4.5 w-4.5" strokeWidth={1.8} />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-ink">
+                      Bug Fixer · 80%
+                    </p>
+                    <p className="truncate font-mono text-[10.5px] text-ink-subtle">
+                      GBNS5...LGOG
+                    </p>
+                  </div>
+                </div>
+                <span
+                  style={
+                    isFix
+                      ? {
+                          backgroundColor: "var(--matte-violet-bg)",
+                          color: "var(--matte-violet-ink)",
+                        }
+                      : isTamper
+                        ? {
+                            backgroundColor: "var(--matte-negative-bg)",
+                            color: "var(--matte-negative-ink)",
+                          }
+                        : {
+                            backgroundColor: "var(--matte-neutral-bg)",
+                            color: "var(--matte-neutral-ink)",
+                          }
+                  }
+                  className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                >
+                  {isFix ? "M2 Paid" : isTamper ? "Blocked 422" : "Pending"}
+                </span>
+              </div>
+
+              <div className="mt-2.5 flex items-center justify-between rounded-lg bg-surface-raised px-2.5 py-1.5 font-mono text-[11px] tabular-nums">
+                <span className="text-ink-muted">Received</span>
+                <motion.span
+                  key={`fixer-amt-${m2Paid}-${isTamper}`}
+                  initial={reduced ? false : { scale: 0.9, opacity: 0.5 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className={`font-semibold ${
+                    isFix
+                      ? "text-route-violet"
+                      : isTamper
+                        ? "text-negative"
+                        : "text-ink-subtle"
+                  }`}
+                >
+                  {isFix ? "+4.00 USDC" : isTamper ? "0.00 (422)" : "0.00 USDC"}
+                </motion.span>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+
+      {/* BOTTOM LAYER (Option B): Live Animated Code / PR / Terminal Diff Strip */}
+      <div className="mt-3.5 overflow-hidden rounded-xl border border-line bg-surface">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`diff-${stageId}`}
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+            className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4"
+          >
+            {isFund && (
+              <>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    style={{
+                      backgroundColor: "var(--matte-gilt-bg)",
+                      color: "var(--matte-gilt-ink)",
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                  >
+                    <Terminal className="h-3 w-3" />
+                    <span>ESCROW DEPLOY</span>
+                  </span>
+                  <code className="truncate font-mono text-xs text-ink">
+                    deployMultiRelease(&#123; total: 5.00 USDC, split: [20%, 80%] &#125;)
+                  </code>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] text-ink-muted">
+                  Contract CDFQIEZ...MFEQ3
+                </span>
+              </>
+            )}
+
+            {isProve && (
+              <>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span
+                    style={{
+                      backgroundColor: "var(--matte-gilt-bg)",
+                      color: "var(--matte-gilt-ink)",
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                  >
+                    <GitPullRequest className="h-3 w-3" />
+                    <span>PR #1 · stage:prove-bug</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs text-ink-muted">
+                    <FileCode2 className="h-3.5 w-3.5" />
+                    <span>tests/pricing.repro.test.ts</span>
+                  </span>
+                  <code className="truncate font-mono text-xs text-ink">
+                    assert.equal(calculateTotal(100, 150), 0)
+                  </code>
+                </div>
+                <span
+                  style={{
+                    backgroundColor: "var(--matte-positive-bg)",
+                    color: "var(--matte-positive-ink)",
+                  }}
+                  className="w-fit shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                >
+                  FAIL (-50 !== 0) → Lock SHA-256
+                </span>
+              </>
+            )}
+
+            {isTamper && (
+              <>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span
+                    style={{
+                      backgroundColor: "var(--matte-negative-bg)",
+                      color: "var(--matte-negative-ink)",
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                  >
+                    <GitPullRequest className="h-3 w-3" />
+                    <span>PR #2 · Edited Test</span>
+                  </span>
+                  <code className="truncate font-mono text-xs text-negative">
+                    - calculateTotal(100, 150), 0 &nbsp; + calculateTotal(100, 150), -50
+                  </code>
+                </div>
+                <span
+                  style={{
+                    backgroundColor: "var(--matte-negative-bg)",
+                    color: "var(--matte-negative-ink)",
+                  }}
+                  className="w-fit shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                >
+                  422 TEST_HASH_MISMATCH
+                </span>
+              </>
+            )}
+
+            {isFix && (
+              <>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span
+                    style={{
+                      backgroundColor: "var(--matte-violet-bg)",
+                      color: "var(--matte-violet-ink)",
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                  >
+                    <GitPullRequest className="h-3 w-3" />
+                    <span>PR #3 · stage:fix-bug</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs text-ink-muted">
+                    <FileCode2 className="h-3.5 w-3.5" />
+                    <span>src/pricing.ts</span>
+                  </span>
+                  <code className="truncate font-mono text-xs text-positive">
+                    + const clamped = Math.min(discountPct, 100);
+                  </code>
+                </div>
+                <span
+                  style={{
+                    backgroundColor: "var(--matte-positive-bg)",
+                    color: "var(--matte-positive-ink)",
+                  }}
+                  className="w-fit shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                >
+                  PASS + Same SHA-256 → +4.00 USDC
+                </span>
+              </>
+            )}
+          </motion.div>
         </AnimatePresence>
-      </svg>
+      </div>
     </div>
   );
 }
