@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "hygiene": "node scripts/check-hygiene.mjs",
+    "verify": "bash scripts/verify.sh"
   },
   "dependencies": {
     "@cavos/kit": "0.7.1",
