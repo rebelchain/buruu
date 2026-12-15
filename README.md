@@ -22,13 +22,12 @@ Buruu locks the 64-character SHA-256 of the failing test when Milestone 1 pays 2
 
 ## How it works
 
-Three actors share one Stellar Testnet escrow. The Maintainer funds 100% of the Classic USDC bounty and keeps the on-chain `disputeResolver` role. The Bug Prover earns 20% for isolating the bug in a failing test. The Bug Fixer earns 80% for making that exact test pass.
+1. **Fund.** The maintainer signs in with GitHub via Cavos (`@cavos/kit`), which provisions a sponsored Stellar `G...` wallet and Classic USDC trustline, then deploys and funds one Trustless Work V1 Multi-Release escrow. The split is fixed on chain: 20% for Milestone 1, 80% for Milestone 2, with the maintainer keeping the `disputeResolver` role.
+2. **Prove.** A prover opens a pull request labeled `stage:prove-bug` with a minimal failing test. GitHub Actions runs `npm test`, confirms the test fails, hashes the test file with `sha256sum`, and posts an HMAC-SHA256 signed payload to `/api/webhooks/ci-proof`. Buruu locks that 64-character digest and releases Milestone 1 (20% USDC).
+3. **Guard.** If a later pull request edits or deletes the locked test file to force CI green, `/api/webhooks/ci-proof` rejects it with HTTP `422 TEST_HASH_MISMATCH`. Zero Stellar transactions are signed.
+4. **Settle.** A fixer opens a pull request labeled `stage:fix-bug` that patches production code while leaving the test file byte-for-byte identical. GitHub Actions reports `PASS` with the matching SHA-256 digest, and Buruu releases Milestone 2 (80% USDC) on Stellar Testnet.
 
-The Maintainer signs in with GitHub through Cavos (`@cavos/kit`), which provisions a sponsored Stellar `G...` wallet and Classic USDC trustline, then signs the deploy and fund transactions for a Trustless Work V1 Multi-Release Escrow.
-
-When a Reviewer opens a pull request labeled `stage:prove-bug`, GitHub Actions runs `npm test`, confirms the reproduction test fails, hashes the test file with `sha256sum`, and posts an HMAC-SHA256 signed proof to `/api/webhooks/ci-proof`. Buruu stores that 64-character digest and releases Milestone 1 (20% USDC) on Stellar Testnet.
-
-If a follow-up pull request edits or deletes the locked test file to make CI pass, Buruu rejects the webhook with HTTP `422 TEST_HASH_MISMATCH` and signs zero Stellar transactions. When a Developer opens a pull request labeled `stage:fix-bug` that fixes production code while leaving the test file byte-for-byte identical, CI reports `PASS` with the matching SHA-256 digest and Buruu releases Milestone 2 (80% USDC).
+> **The hash is the link between milestones.** Milestone 2 can only settle against the exact failing test that earned Milestone 1.
 
 ```mermaid
 flowchart LR
