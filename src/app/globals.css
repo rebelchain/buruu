@@ -2,47 +2,74 @@
 
 :root {
   --canvas: #fafaf7;
+  --canvas-rgb: 250, 250, 247;
   --surface: #ffffff;
   --surface-raised: #f4f4f1;
+  --surface-elevated: #f4f4f1;
   --surface-hover: #ebebe6;
   --line: #e6e5e0;
   --line-subtle: rgba(10, 10, 15, 0.08);
+  --specular-top: rgba(255, 255, 255, 0.9);
   --ink: #18181b;
+  --ink-rgb: 24, 24, 27;
   --ink-muted: #6b6b7b;
   --ink-subtle: #6f6e7d;
   --action-bg: #18181b;
   --action-hover: #3f3f46;
   --action-ink: #ffffff;
-  --brand-gilt: #a16207;
+  --brand-gilt: #925606;
+  --brand-gilt-mid: #a16207;
   --brand-gilt-glow: rgba(202, 138, 4, 0.08);
+  --brand-gilt-tint: rgba(202, 138, 4, 0.08);
   --route-violet: #6d4ae0;
   --route-violet-soft: #d6ccff;
   --positive: #0f766e;
   --negative: #b91c1c;
   --overlay: rgba(10, 10, 15, 0.35);
+  --card-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 2px 12px -4px rgba(10, 10, 15, 0.06),
+    0 1px 2px rgba(10, 10, 15, 0.04);
+  --gilt-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 0 24px rgba(202, 138, 4, 0.12),
+    0 4px 16px -6px rgba(10, 10, 15, 0.07);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
   --canvas: #0a0a0f;
+  --canvas-rgb: 10, 10, 15;
   --surface: #111118;
   --surface-raised: #1a1a24;
+  --surface-elevated: #1a1a24;
   --surface-hover: #22222e;
   --line: #26252f;
   --line-subtle: rgba(255, 255, 255, 0.08);
+  --specular-top: rgba(255, 255, 255, 0.1);
   --ink: #f0f0f5;
+  --ink-rgb: 240, 240, 245;
   --ink-muted: #8888a8;
   --ink-subtle: #84849e;
   --action-bg: #ffffff;
   --action-hover: #e4e4e7;
   --action-ink: #0a0a0f;
   --brand-gilt: #fde68a;
-  --brand-gilt-glow: rgba(202, 138, 4, 0.16);
+  --brand-gilt-mid: #d9b45a;
+  --brand-gilt-glow: rgba(202, 138, 4, 0.12);
+  --brand-gilt-tint: rgba(202, 138, 4, 0.12);
   --route-violet: #8b6cff;
   --route-violet-soft: #b9a6ff;
   --positive: #5eead4;
   --negative: #fca5a5;
   --overlay: rgba(5, 4, 9, 0.72);
+  --card-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 12px 32px -16px rgba(0, 0, 0, 0.65);
+  --gilt-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 0 24px rgba(202, 138, 4, 0.18),
+    0 14px 36px -18px rgba(0, 0, 0, 0.75);
   color-scheme: dark;
 }
 
@@ -50,6 +77,7 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-elevated: var(--surface-elevated);
   --color-surface-hover: var(--surface-hover);
   --color-line: var(--line);
   --color-line-subtle: var(--line-subtle);
@@ -61,6 +89,7 @@
   --color-action-ink: var(--action-ink);
   --color-brand-gilt: var(--brand-gilt);
   --color-brand-gilt-glow: var(--brand-gilt-glow);
+  --color-brand-gilt-tint: var(--brand-gilt-tint);
   --color-route-violet: var(--route-violet);
   --color-route-violet-soft: var(--route-violet-soft);
   --color-positive: var(--positive);
@@ -76,8 +105,59 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   transition:
-    background-color 220ms ease,
-    color 220ms ease;
+    background-color 240ms ease,
+    color 240ms ease;
+}
+
+/* CSS-only atmospheric canvas lighting (zero WebGL) */
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      55% 45% at 15% 0%,
+      rgba(202, 138, 4, 0.06),
+      transparent 65%
+    ),
+    radial-gradient(
+      45% 55% at 95% 30%,
+      rgba(124, 92, 255, 0.08),
+      transparent 70%
+    );
+  transition: opacity 240ms ease;
+}
+
+:root[data-theme="dark"] .ambient-backdrop {
+  background-image:
+    radial-gradient(
+      60% 45% at 50% 0%,
+      rgba(202, 138, 4, 0.11),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 50% at 95% 35%,
+      rgba(139, 108, 255, 0.1),
+      transparent 70%
+    );
+}
+
+.ambient-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(var(--ink-rgb), 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--ink-rgb), 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: radial-gradient(
+    ellipse at 50% 20%,
+    black 20%,
+    transparent 75%
+  );
+  mask-image: radial-gradient(ellipse at 50% 20%, black 20%, transparent 75%);
 }
 
 :focus-visible {
@@ -89,9 +169,66 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Specular surface depth */
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--line-subtle);
+  box-shadow: var(--card-shadow);
+}
+
 .gilt-highlight {
-  border-color: var(--brand-gilt);
-  box-shadow: 0 0 20px var(--brand-gilt-glow);
+  background-color: var(--surface);
+  border: 1px solid color-mix(in oklab, var(--brand-gilt) 55%, var(--line));
+  box-shadow: var(--gilt-shadow);
+}
+
+/* Monochrome instrument tag & tactile button (anti-pastel-slop) */
+.instrument-tag {
+  background-color: var(--surface);
+  border: 1px solid var(--line-subtle);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+.instrument-btn {
+  background-color: var(--surface);
+  border: 1px solid var(--line-subtle);
+  box-shadow:
+    inset 0 1px 0 var(--specular-top),
+    0 1px 2px rgba(var(--ink-rgb), 0.04);
+  transition:
+    transform 120ms ease-out,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.instrument-btn:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+  border-color: var(--line);
+}
+
+.instrument-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Editorial left-accent verdict strip */
+.verdict-strip {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--line-subtle);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+}
+
+/* Subtle metallic focal KPI treatment */
+.kpi-metallic {
+  color: var(--ink);
+  background-image: linear-gradient(
+    115deg,
+    var(--ink) 58%,
+    var(--brand-gilt-mid) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .cta-pill {
@@ -103,6 +240,7 @@ body {
 
 .cta-pill:hover:not(:disabled) {
   transform: translateY(-1px);
+  box-shadow: 0 10px 24px -10px rgba(var(--ink-rgb), 0.42);
 }
 
 .cta-pill:active:not(:disabled) {
@@ -119,7 +257,60 @@ body {
 }
 
 .split-segment {
-  transition: flex-grow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: flex-grow 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pipeline-flow {
+  from {
+    stroke-dashoffset: 14;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pipeline-dash {
+  stroke-dasharray: 3 4;
+  animation: pipeline-flow 1.8s linear infinite;
+}
+
+.buruu-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+
+.buruu-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.buruu-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  width: 18px;
+  margin-top: -6px;
+  border-radius: 999px;
+  border: 2px solid var(--surface);
+  background: var(--brand-gilt);
+  box-shadow: 0 1px 3px rgba(10, 10, 15, 0.2);
+}
+
+.buruu-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.buruu-range::-moz-range-thumb {
+  height: 18px;
+  width: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--surface);
+  background: var(--brand-gilt);
+  box-shadow: 0 1px 3px rgba(10, 10, 15, 0.2);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -132,9 +323,14 @@ body {
     scroll-behavior: auto !important;
   }
 
+  .pipeline-dash {
+    animation: none !important;
+  }
+
   .cta-pill:hover:not(:disabled),
   .cta-pill:active:not(:disabled),
-  .cta-pill:hover:not(:disabled) .cta-arrow {
+  .cta-pill:hover:not(:disabled) .cta-arrow,
+  .instrument-btn:active:not(:disabled) {
     transform: none !important;
   }
 }
