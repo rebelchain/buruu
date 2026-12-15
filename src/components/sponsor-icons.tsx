@@ -5,15 +5,15 @@ type IconProps = SVGProps<SVGSVGElement>;
 /**
  * Official Trustless Work vector mark (saved from Trustless Work's official asset host).
  */
-export function TrustlessWorkLogo({ className = "h-5 w-auto" }: { className?: string }) {
+export function TrustlessWorkLogo({ className = "h-6 w-auto" }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/logos/trustless-work.svg"
       alt="Trustless Work"
-      width={28}
-      height={20}
-      className={`shrink-0 object-contain ${className}`}
+      width={32}
+      height={24}
+      className={`shrink-0 scale-125 object-contain brightness-0 [html[data-theme='dark']_&]:brightness-100 ${className}`}
     />
   );
 }
