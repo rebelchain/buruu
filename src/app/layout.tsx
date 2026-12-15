@@ -37,17 +37,21 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light" className={inter.variable} suppressHydrationWarning>
       <body
-        className="min-h-screen bg-canvas text-ink antialiased selection:bg-brand-gilt-glow selection:text-ink"
+        className="relative min-h-screen bg-canvas text-ink antialiased selection:bg-brand-gilt-tint selection:text-ink"
         suppressHydrationWarning
       >
+        <div className="ambient-backdrop" aria-hidden="true" />
+        <div className="ambient-grid" aria-hidden="true" />
         <script
           id="buruu-theme-init"
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: themeInitScript }}
         />
-        <ThemeProvider>
-          <BuruuWalletProvider>{children}</BuruuWalletProvider>
-        </ThemeProvider>
+        <div className="relative z-10">
+          <ThemeProvider>
+            <BuruuWalletProvider>{children}</BuruuWalletProvider>
+          </ThemeProvider>
+        </div>
       </body>
     </html>
   );
