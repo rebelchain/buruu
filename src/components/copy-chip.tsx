@@ -67,7 +67,7 @@ export function CopyChip({
           type="button"
           onClick={handleCopy}
           aria-label={`Copy ${label ?? "value"}`}
-          className="inline-flex h-6 items-center gap-1 rounded px-1 text-ink-subtle transition-[background-color] duration-150 hover:bg-surface-hover hover:text-ink"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded px-1.5 text-ink-subtle transition-[background-color] duration-150 hover:bg-surface-hover hover:text-ink sm:h-6 sm:min-h-0 sm:min-w-0 sm:px-1"
         >
           {copied ? (
             <>
@@ -85,7 +85,7 @@ export function CopyChip({
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Open on Stellar Expert Testnet"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-ink-subtle transition-[background-color] duration-150 hover:bg-surface-hover hover:text-ink"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-ink-subtle transition-[background-color] duration-150 hover:bg-surface-hover hover:text-ink sm:h-6 sm:w-6 sm:min-h-0 sm:min-w-0"
           >
             <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.6} />
           </a>
