@@ -26,12 +26,23 @@ export async function POST(
   const db = await getDb();
   const twClient = new TrustlessWorkClient();
 
-  const result = await submitDeployService({
-    bountyId: id,
-    signedXdr: parsedBody.signedXdr,
-    db,
-    twClient,
-  });
+  try {
+    const result = await submitDeployService({
+      bountyId: id,
+      signedXdr: parsedBody.signedXdr,
+      db,
+      twClient,
+    });
 
-  return NextResponse.json(result.body, { status: result.status });
+    return NextResponse.json(result.body, { status: result.status });
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : "Deploy submit failed";
+    const friendly = raw.includes("tx_insufficient_balance")
+      ? "Maintainer wallet has 0 XLM for Stellar Testnet Soroban network fees. Fund the G... account with Testnet XLM and retry."
+      : raw;
+    return NextResponse.json(
+      { ok: false, code: "UPSTREAM_ERROR", error: friendly },
+      { status: raw.includes("tx_insufficient_balance") ? 422 : 502 }
+    );
+  }
 }

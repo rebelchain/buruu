@@ -26,12 +26,20 @@ export async function POST(
   const db = await getDb();
   const twClient = new TrustlessWorkClient();
 
-  const result = await prepareFundService({
-    bountyId: id,
-    signer: parsedBody.signer,
-    db,
-    twClient,
-  });
+  try {
+    const result = await prepareFundService({
+      bountyId: id,
+      signer: parsedBody.signer,
+      db,
+      twClient,
+    });
 
-  return NextResponse.json(result.body, { status: result.status });
+    return NextResponse.json(result.body, { status: result.status });
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : "Fund prepare failed";
+    return NextResponse.json(
+      { ok: false, code: "UPSTREAM_ERROR", error: raw },
+      { status: 502 }
+    );
+  }
 }

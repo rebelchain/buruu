@@ -26,12 +26,23 @@ export async function POST(
   const db = await getDb();
   const twClient = new TrustlessWorkClient();
 
-  const result = await submitFundService({
-    bountyId: id,
-    signedXdr: parsedBody.signedXdr,
-    db,
-    twClient,
-  });
+  try {
+    const result = await submitFundService({
+      bountyId: id,
+      signedXdr: parsedBody.signedXdr,
+      db,
+      twClient,
+    });
 
-  return NextResponse.json(result.body, { status: result.status });
+    return NextResponse.json(result.body, { status: result.status });
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : "Fund submit failed";
+    const friendly = raw.includes("tx_insufficient_balance")
+      ? "Maintainer wallet has insufficient XLM for Stellar Testnet fees or USDC for funding. Check balances and retry."
+      : raw;
+    return NextResponse.json(
+      { ok: false, code: "UPSTREAM_ERROR", error: friendly },
+      { status: raw.includes("tx_insufficient_balance") ? 422 : 502 }
+    );
+  }
 }
