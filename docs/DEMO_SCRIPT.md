@@ -1,84 +1,44 @@
 # Demo script (3-minute judge reproduction guide)
 
-This guide covers both the **30-second zero-login Demo Mode (Path A)** and the **live Stellar Testnet flow (Path B)**, plus the offline deterministic verification command.
+This guide covers the **60-second live Vercel verification (Path A)**, **live Stellar Testnet bounty creation + GitHub Actions PR flow (Path B)**, and **offline deterministic verification (`bash scripts/verify.sh`)**.
 
-## Prerequisites (local run)
+## Path A: 60-second judge verification on live Vercel (no login required)
 
-- Node.js `>= 22.6` (verified on `v24.14.0`) and `npm` (`11.9.0`)
-- No wallet, no GitHub OAuth app, and no API keys are required for Path A or `bash scripts/verify.sh`.
+1. **Landing page (`https://buruu.vercel.app`):**
+   - Confirm the `Stellar Testnet` badge, official protocol strip (`Trustless Work`, `Cavos`, `GitHub Actions`, `Stellar`), and `#how-it-works` 4-stage interactive SVG diagram.
+   - Click stage `03 Tamper Guard (422)` to see how modified test hashes are rejected before Milestone 2 release.
+2. **Live completed GitHub Actions bounty (`https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7`):**
+   - Inspect the live completed bounty from [rebelchain/buruu-demo-repo](https://github.com/rebelchain/buruu-demo-repo) (`5.00 USDC`, 20% Prover / 80% Fixer):
+     - Escrow contract: [`CDFQIEZMORXKX4MP3VYGDIEK2D4QXJNRJSZH5AVFR5YQTLWT4LAMFEQ3`](https://stellar.expert/explorer/testnet/contract/CDFQIEZMORXKX4MP3VYGDIEK2D4QXJNRJSZH5AVFR5YQTLWT4LAMFEQ3)
+     - Deploy tx: [`c167194e...72bb4f6ae`](https://stellar.expert/explorer/testnet/tx/c167194ed791fcf5d460d607a35082d98e062d7e80284dbfd66166f72bb4f6ae)
+     - Fund tx: [`d7636c08...e132fbb97`](https://stellar.expert/explorer/testnet/tx/d7636c0887a23a44e90743f6252f025dfb0cbf35c4f3b50e75a7a7be132fbb97)
+     - PR #1 M1 release (20%): [`0dc14e23...4e0af6efa`](https://stellar.expert/explorer/testnet/tx/0dc14e237521298cc177e306a15d94fd9fa22448b69fa350b629db44e0af6efa)
+     - PR #2 Tamper guard: `REJECTED · TEST_HASH_MISMATCH` in CI Audit Log
+     - PR #3 M2 release (80%): [`baf52c49...4eac2197f`](https://stellar.expert/explorer/testnet/tx/baf52c49cf0572e7917ecd3edefb925d410498a48b496bb029e6fe54eac2197f)
+   - Click **Refresh On-Chain State** to verify live Trustless Work V1 indexer sync.
+3. **Interactive Tamper Sandbox (`https://buruu.vercel.app/bounties/demo-showcase`):**
+   - Inspect the pinned verified Stellar Testnet execution (`CCYCJRG2MQZGGX5WXNZ6FHKKTPMJU62DRTXFCKU6V5WVIAQ3NIJVW2UJ`).
+   - Click **Simulate Tampered Hash (422)** and confirm a `422 TEST_HASH_MISMATCH` row appends to the audit log.
+   - Click **Simulate Matching Fix (200)** and confirm a `200 SHA-256 Match Verified` row appends.
+
+## Path B: Live Stellar Testnet bounty hunting via UI + GitHub Actions
+
+1. **Wallet onboarding:** Visit `https://buruu.vercel.app/bounties/new`, click **Sign in with GitHub (Cavos)**, and activate the Classic Testnet USDC trustline (`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) in the wallet drawer.
+2. **Fund Maintainer wallet:** Send Testnet USDC via [Circle Testnet Faucet](https://faucet.circle.com/) (select Stellar) and ensure the Maintainer `G...` address holds a small Testnet XLM balance for Soroban transaction fees.
+3. **Create, Deploy, and Fund:** Submit `/bounties/new` with a target GitHub repo (such as [rebelchain/buruu-demo-repo](https://github.com/rebelchain/buruu-demo-repo)), then click **Deploy Escrow** (`wallet.signXdr`) and **Fund Escrow** (`wallet.signXdr`) on `/bounties/<uuid>`.
+4. **Trigger GitHub Actions PRs:** Set `BURUU_BOUNTY_ID=<uuid>` in the target repo's Actions Variables (alongside `BURUU_WEBHOOK_URL=https://buruu.vercel.app/api/webhooks/ci-proof` and `BURUU_WEBHOOK_SECRET`), then open:
+   - PR labeled `stage:prove-bug` adding a failing reproduction test -> M1 (20% USDC) releases automatically.
+   - PR labeled `stage:fix-bug` mutating the test -> rejected with `422 TEST_HASH_MISMATCH`.
+   - PR labeled `stage:fix-bug` fixing production code without touching the test -> M2 (80% USDC) releases automatically.
+
+## Offline local verification (`bash scripts/verify.sh`)
 
 ```bash
 git clone https://github.com/rebelchain/buruu.git
 cd buruu
 cp .env.example .env.local
 npm ci
-npm run dev
-```
-
-Open `http://localhost:3000`.
-
-## Path A: Zero-login judge demo (30 to 60 seconds)
-
-1. **Landing page (`/`):**
-   - Confirm the `Stellar Testnet` network badge, official protocol strip (`Trustless Work`, `Cavos`, `GitHub Actions`, `Stellar`), and `#how-it-works` interactive settlement diagram.
-   - Click stage `03 Tamper Guard (422)` to observe how a modified test file SHA-256 is blocked before Milestone 2 release.
-2. **Bounty board (`/bounties`):**
-   - Click **Open App** (or **Try Demo Proof**).
-   - Confirm the pinned showcase card displays `100.00 USDC`, the `20%` Bug Prover / `80%` Bug Fixer split bar, and explicit `Demo Mode · Simulated` labeling.
-3. **Bounty detail & interactive tamper sandbox (`/bounties/demo-showcase`):**
-   - Click **Inspect Proof**.
-   - Review the 3-node pipeline (`M1: Bug Prover 20%` -> `SHA-256 Lock Gate` -> `M2: Bug Fixer 80%`) and the `3` chronological entries in the CI Attestation Audit Log.
-   - Click **Simulate Tampered Hash (422)**: confirm the sandbox displays `Simulated Verdict: 422 TEST_HASH_MISMATCH` and appends a `REJECTED` row to the audit log (`3 -> 4` rows).
-   - Click **Simulate Matching Fix (200)**: confirm the sandbox displays `Simulated Verdict: 200 SHA-256 Match Verified` and appends an `ACCEPTED` row (`4 -> 5` rows).
-   - Click **Refresh On-Chain State** to verify clean indexer sync handling without errors.
-4. **Create bounty form validation (`/bounties/new`):**
-   - Click **+ New Bounty**.
-   - Enter an invalid Stellar address (for example `G_NOT_A_VALID_KEY`) and submit to confirm clean inline HTTP `400` validation without console errors.
-
-## Path B: Live Stellar Testnet execution (optional, requires credentials)
-
-### 1. Configure `.env.local`
-
-Fill the server and client variables documented in [.env.example](../.env.example):
-
-- `TRUSTLESS_WORK_API_KEY`: Trustless Work V1 Testnet API key (`https://dev.api.trustlesswork.com`)
-- `CI_ATTESTOR_SECRET`: Stellar Testnet `S...` secret key funded with Testnet XLM via Friendbot (`https://friendbot.stellar.org`)
-- `GITHUB_WEBHOOK_SECRET`: 32-byte random hex shared secret
-- `NEXT_PUBLIC_CAVOS_APP_ID`: Cavos Console App ID (`testnet`)
-
-### 2. Fund Testnet accounts
-
-- Maintainer, Reviewer, and Developer accounts each need an active Classic Testnet USDC trustline (`USDC`, issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`), activated automatically in the UI via Cavos (`wallet.create()` -> `wallet.addTrustline()`).
-- Fund the Maintainer `G...` address with Testnet USDC from the [Circle Testnet Faucet](https://faucet.circle.com/) (select Stellar Testnet).
-
-### 3. Run via UI or automated smoke script
-
-- **Via UI:** Sign in with GitHub in the header drawer -> activate USDC trustline -> create a bounty at `/bounties/new` -> click **Deploy Escrow** (`wallet.signXdr`) -> click **Fund Escrow** (`wallet.signXdr`) -> trigger [bounty-verify.yml](../examples/demo-repo/.github/workflows/bounty-verify.yml) on a PR labeled `stage:prove-bug` (M1 20% release) and then `stage:fix-bug` (M2 80% release).
-- **Via CLI smoke script:**
-
-```bash
-# Preflight check (health + CI_ATTESTOR public key + real demo-repo SHA-256):
-node scripts/live-testnet-smoke.mjs
-
-# Full live Testnet E2E (Deploy -> Fund -> M1 20% -> Tamper 422 -> M2 80%):
-BURUU_BASE_URL=http://localhost:3000 \
-MAINTAINER_SECRET=S... \
-REVIEWER_PUBLIC_KEY=G... \
-DEVELOPER_PUBLIC_KEY=G... \
-node scripts/live-testnet-smoke.mjs --execute
-```
-
-Expected live script output:
-- `Deployed contractId: C...` and `Deploy tx: https://stellar.expert/explorer/testnet/tx/...`
-- `Fund tx: https://stellar.expert/explorer/testnet/tx/...`
-- `M1 Release tx (20%): https://stellar.expert/explorer/testnet/tx/...`
-- `Tampered FIX_BUG -> HTTP 422 (TEST_HASH_MISMATCH)`
-- `M2 Release tx (80%): https://stellar.expert/explorer/testnet/tx/...`
-
-## Offline deterministic verification (`bash scripts/verify.sh`)
-
-```bash
 bash scripts/verify.sh
 ```
 
-Expected output: `ALL CHECKS PASSED (5/5)` confirming TypeScript typecheck, `11/11` Red-Green and unit tests, deterministic M1 `FAIL` (`-50 !== 0`) in [examples/demo-repo](../examples/demo-repo/README.md), Next.js production build, and repository hygiene/secret checks.
+Expected output: `ALL CHECKS PASSED (5/5)` confirming TypeScript typecheck, `14/14` Vitest tests, deterministic M1 `FAIL` (`-50 !== 0`) in [examples/demo-repo](../examples/demo-repo/README.md), Next.js production build, and [check-hygiene.mjs](../scripts/check-hygiene.mjs).
