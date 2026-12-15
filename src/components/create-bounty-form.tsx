@@ -99,7 +99,7 @@ export function CreateBountyForm() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6 space-y-2">
           <Link
-            href="/"
+            href="/bounties"
             className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.65} />

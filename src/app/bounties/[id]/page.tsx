@@ -73,7 +73,7 @@ export default async function BountyDetailPage({
               <span>Inspect Demo Showcase</span>
             </Link>
             <Link
-              href="/"
+              href="/bounties"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.65} />

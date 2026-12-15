@@ -219,7 +219,7 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
               </span>
 
               <Link
-                href="/"
+                href="/bounties"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-surface-hover"
               >

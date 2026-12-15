@@ -337,7 +337,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
               <Link
-                href="/"
+                href="/bounties"
                 className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
               >
                 <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
