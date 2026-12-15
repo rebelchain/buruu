@@ -3,6 +3,30 @@ import type { SVGProps } from "react";
 type IconProps = SVGProps<SVGSVGElement>;
 
 /**
+ * Official Buruu brand mark — Caliper Gate (precision registration brackets framing a two-facet checksum gate).
+ */
+export function BuruuLogo({ className = "h-6 w-6", ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+      {...props}
+    >
+      <path
+        d="M5 11V6.5C5 5.67 5.67 5 6.5 5H11M21 5H25.5C26.33 5 27 5.67 27 6.5V11M27 21V25.5C27 26.33 26.33 27 25.5 27H21M11 27H6.5C5.67 27 5 26.33 5 25.5V21"
+        stroke="var(--ink)"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      />
+      <path d="M16 9L23 16L16 23L9 16L16 9Z" fill="var(--brand-gilt)" />
+      <path d="M16 9L23 16L16 23V9Z" fill="var(--ink)" fillOpacity={0.82} />
+    </svg>
+  );
+}
+
+/**
  * Precision concentric status dot (replaces generic CheckCircle2 / ShieldCheck pills).
  */
 export function StatusRing({
