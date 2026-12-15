@@ -4,6 +4,10 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
 
+concurrency:
+  group: buruu-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   verify-bounty:
     runs-on: ubuntu-latest
@@ -68,7 +72,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
           REPO_SLUG: ${{ github.repository }}
-          DELIVERY_ID: gh-${{ github.run_id }}-${{ github.run_attempt }}
+          DELIVERY_ID: gh-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ steps.stage.outputs.value }}
         run: |
           if [ -z "$BURUU_WEBHOOK_URL" ] || [ -z "$BURUU_BOUNTY_ID" ] || [ -z "$BURUU_WEBHOOK_SECRET" ]; then
             echo "Missing BURUU_WEBHOOK_URL, BURUU_BOUNTY_ID, or BURUU_WEBHOOK_SECRET." >&2
