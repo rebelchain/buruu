@@ -4,8 +4,11 @@ let singletonClient: Client | null = null;
 let initialized = false;
 
 export function createDbClient(url?: string, authToken?: string): Client {
+  const defaultUrl = process.env.VERCEL
+    ? "file:/tmp/buruu.db"
+    : "file:./local.db";
   return createClient({
-    url: url ?? process.env.DATABASE_URL ?? "file:./local.db",
+    url: url ?? process.env.DATABASE_URL ?? defaultUrl,
     authToken: authToken ?? process.env.DATABASE_AUTH_TOKEN,
   });
 }
