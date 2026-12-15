@@ -3,38 +3,34 @@ import type { SVGProps } from "react";
 type IconProps = SVGProps<SVGSVGElement>;
 
 /**
- * Official Trustless Work vector mark (saved from Trustless Work's official asset host).
+ * Official Trustless Work hexagon TW mark.
  */
-export function TrustlessWorkLogo({ className = "h-6 w-auto" }: { className?: string }) {
+export function TrustlessWorkLogo({ className = "h-6 w-6" }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/logos/trustless-work.svg"
       alt="Trustless Work"
-      width={32}
+      width={24}
       height={24}
-      className={`shrink-0 scale-125 object-contain brightness-0 [html[data-theme='dark']_&]:brightness-100 ${className}`}
+      className={`shrink-0 object-contain ${className}`}
     />
   );
 }
 
 /**
- * Official Cavos 4-petal star mark (extracted directly from @cavos/kit).
+ * Official Cavos 4-petal diamond star mark on Cavos brand square.
  */
-export function CavosLogo({ className = "h-4 w-auto", ...props }: IconProps) {
+export function CavosLogo({ className = "h-6 w-6" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 66 82"
-      fill="currentColor"
-      aria-label="Cavos"
-      role="img"
-      className={`shrink-0 ${className}`}
-      {...props}
-    >
-      <g transform="translate(0,82) scale(0.1,-0.1)">
-        <path d="M148 630 l-148 -185 68 -3 c193 -9 236 39 230 264 l-3 108 -147 -184z M360 705 c1 -225 37 -269 217 -263 l83 3 -136 170 c-74 94 -142 177 -150 185 -12 12 -14 0 -14 -95z M125 223 c69 -87 136 -171 150 -188 l26 -30 -4 135 c-6 212 -29 240 -201 240 l-96 0 125 -157z M433 364 c-53 -26 -67 -70 -71 -224 -3 -118 -2 -133 11 -120 8 8 76 93 151 188 l136 172 -97 0 c-68 0 -108 -5 -130 -16z" />
-      </g>
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/logos/cavos.svg"
+      alt="Cavos"
+      width={24}
+      height={24}
+      className={`shrink-0 rounded-md object-contain ${className}`}
+    />
   );
 }
 

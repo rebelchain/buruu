@@ -140,7 +140,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div className="flex items-center gap-3">
               <div className="instrument-tag flex h-9 w-9 shrink-0 items-center justify-center rounded-lg p-1.5">
-                <TrustlessWorkLogo className="h-5 w-auto" />
+                <TrustlessWorkLogo className="h-6 w-6" />
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium text-ink">Trustless Work V1</p>
@@ -149,8 +149,8 @@ export default function LandingPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="instrument-tag flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink">
-                <CavosLogo className="h-4 w-auto" />
+              <div className="instrument-tag flex h-9 w-9 shrink-0 items-center justify-center rounded-lg p-1.5">
+                <CavosLogo className="h-6 w-6" />
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium text-ink">Cavos @cavos/kit</p>
