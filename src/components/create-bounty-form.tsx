@@ -8,11 +8,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Loader2,
-  ShieldCheck,
 } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import { SplitBar } from "@/components/split-bar";
 import { useBuruuWallet } from "@/components/wallet-provider";
+import { SealLockIcon } from "@/components/icons";
+import { formatUsdc } from "@/lib/format";
 
 export function CreateBountyForm() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export function CreateBountyForm() {
 
   const fixerSplitPct = 100 - proverSplitPct;
   const parsedUsdc = Number.isFinite(Number(totalUsdc)) && Number(totalUsdc) > 0 ? Number(totalUsdc) : 0;
+  const previewTotal = formatUsdc(parsedUsdc);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -91,19 +93,19 @@ export function CreateBountyForm() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen text-ink">
       <AppHeader isSimulated={false} />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6 space-y-2">
           <Link
             href="/"
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
             <span>Back to Board</span>
           </Link>
-          <h1 className="text-[1.35rem] font-light leading-[1.33] tracking-[-0.025em] text-ink sm:text-[1.5rem]">
+          <h1 className="text-[1.35rem] font-normal leading-[1.28] tracking-[-0.025em] text-ink sm:text-[1.5rem]">
             Create Dual-Payout Bounty
           </h1>
           <p className="max-w-2xl text-[0.9rem] leading-[1.6] text-ink-muted">
@@ -116,14 +118,14 @@ export function CreateBountyForm() {
           <form
             onSubmit={handleSubmit}
             data-testid="create-bounty-form"
-            className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6"
+            className="surface-card space-y-5 rounded-[14px] p-5 sm:p-6"
           >
             {errorMsg && (
               <div
                 role="alert"
-                className="space-y-2 rounded-xl border border-negative/35 bg-negative/10 p-4 text-xs text-negative"
+                className="verdict-strip space-y-2 rounded-lg border-l-[3px] border-l-negative p-4 text-xs"
               >
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-2 text-negative">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
                   <p className="font-medium">{errorMsg}</p>
                 </div>
@@ -205,6 +207,7 @@ export function CreateBountyForm() {
                 <input
                   type="number"
                   min={1}
+                  max={10000000}
                   step="0.01"
                   required
                   value={totalUsdc}
@@ -228,7 +231,7 @@ export function CreateBountyForm() {
                   value={proverSplitPct}
                   onChange={(e) => setProverSplitPct(Number(e.target.value))}
                   aria-label="Bug Prover split percentage"
-                  className="mt-3 h-2 w-full cursor-pointer accent-brand-gilt"
+                  className="buruu-range h-11 w-full cursor-pointer accent-brand-gilt"
                 />
               </div>
             </div>
@@ -309,7 +312,7 @@ export function CreateBountyForm() {
 
           {/* Right: Live Escrow Preview */}
           <aside className="space-y-5 lg:sticky lg:top-[84px] lg:self-start">
-            <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+            <section className="surface-card rounded-[14px] p-5 sm:p-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-medium uppercase tracking-[0.04em] text-ink-subtle">
                   Live Escrow Preview
@@ -319,9 +322,12 @@ export function CreateBountyForm() {
                 </span>
               </div>
 
-              <div className="mt-2 flex items-baseline gap-2 tabular-nums">
-                <span className="text-[clamp(1.75rem,3vw,2.25rem)] font-light leading-[1.15] tracking-[-0.02em] text-ink">
-                  {parsedUsdc.toFixed(2)}
+              <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-2 tabular-nums">
+                <span
+                  className="kpi-metallic text-[clamp(1.75rem,3.2vw,2.35rem)] font-light leading-[1.12] tracking-[-0.03em]"
+                  title={previewTotal.isCompact ? previewTotal.full : undefined}
+                >
+                  {previewTotal.display}
                 </span>
                 <span className="text-sm text-ink-muted">USDC</span>
               </div>
@@ -350,9 +356,9 @@ export function CreateBountyForm() {
               </div>
             </section>
 
-            <section className="rounded-xl border border-line bg-surface-raised p-5 text-xs text-ink-muted space-y-2">
+            <section className="surface-card rounded-[14px] p-5 text-xs text-ink-muted space-y-2">
               <div className="flex items-center gap-1.5 font-medium text-ink">
-                <ShieldCheck className="h-4 w-4 text-brand-gilt" strokeWidth={1.75} />
+                <SealLockIcon className="h-3.5 w-3.5 text-brand-gilt" />
                 <span>Next steps after creating draft</span>
               </div>
               <ol className="list-decimal space-y-1 pl-4 leading-relaxed">
