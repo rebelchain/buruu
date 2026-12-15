@@ -117,4 +117,8 @@ Executes 5 checks and prints `ALL CHECKS PASSED (5/5)`: TypeScript `typecheck`, 
 - [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) - Step-by-step 3-minute judge reproduction guide for live Vercel and local verification.
 - [AI_USAGE.md](AI_USAGE.md) - Zero-runtime-LLM confirmation and development AI disclosure.
 
+## License
+
+MIT License. See [LICENSE](LICENSE).
+
 _Security notice: Tested by the team on Stellar Testnet and offline Red-Green test suites; not externally audited._
