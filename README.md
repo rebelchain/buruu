@@ -12,20 +12,23 @@
 
 ## The problem
 
-Open-source bug bounties break on incentives, verification, and onboarding:
+A contributor finds a bug, spends two hours isolating it into a minimal failing test, and posts it on GitHub. Nothing pays them. Bounty platforms only pay when the final fix merges, so the hardest half of debugging stays unpaid and maintainers keep getting vague bug reports.
 
-- **Bug provers earn $0:** Contributors who write a minimal failing reproduction test get nothing while only the final fix PR collects the bounty.
-- **Naive "CI passed" webhooks can be gamed:** A fixer PR can weaken or delete the failing test to turn CI green and drain escrow funds without fixing the bug.
-- **Wallet friction blocks Web2 contributors:** Requiring browser extensions, seed phrases, XLM reserves, and manual Classic USDC trustlines causes developer drop-off before claiming small payouts (verified against Cavos documentation, 2026-12-15).
+Wiring GitHub Actions straight to an escrow removes the manual payout step, but opens a different hole. A green CI check only says the tests passed today. It does not say the test file is the same one that proved the bug. A pull request can weaken an assertion, turn CI green, and unlock the escrow without fixing anything.
+
+Even when a payout is legitimate, most open-source contributors stop at the wallet screen. Asking a GitHub developer to install a browser extension, save a seed phrase, and buy XLM for gas just to claim a small USDC bounty means the money sits unclaimed.
+
+Buruu locks the 64-character SHA-256 of the failing test when Milestone 1 pays 20%, rejects any pull request that alters that file with HTTP `422`, and releases the remaining 80% on Stellar only when the real fix passes the exact same test. You can trigger the tamper check directly on `/bounties/demo-showcase` or reproduce the full flow locally with `tests/unit/demo-repo-flow.test.ts`.
 
 ## How it works
 
-**Three roles:** **Maintainer** (funds 100% USDC escrow, holds `disputeResolver`), **Bug Prover** (earns **20%** on failing test), **Bug Fixer** (earns **80%** on verified fix).
+Three actors share one Stellar Testnet escrow. The Maintainer funds 100% of the Classic USDC bounty and keeps the on-chain `disputeResolver` role. The Bug Prover earns 20% for isolating the bug in a failing test. The Bug Fixer earns 80% for making that exact test pass.
 
-1. **Fund one escrow:** Maintainer signs in with GitHub via Cavos (`@cavos/kit`) and deploys + funds one Trustless Work V1 Multi-Release Classic USDC escrow.
-2. **Prove the bug (20%):** Reviewer opens a PR labeled `stage:prove-bug`. GitHub Actions verifies `npm test` fails, hashes the test file (SHA-256), and sends an HMAC-signed proof. Buruu locks the hash and releases Milestone 1 (**20% USDC**).
-3. **Block test tampering (`422`):** If a fix PR alters or deletes the locked test file to pass CI, Buruu rejects the webhook with **`HTTP 422 TEST_HASH_MISMATCH`** and triggers zero payouts.
-4. **Ship the real fix (80%):** Developer opens a PR labeled `stage:fix-bug` that fixes production code while keeping the test file identical byte-for-byte. CI sends `PASS` + matching SHA-256, and Buruu releases Milestone 2 (**80% USDC**).
+The Maintainer signs in with GitHub through Cavos (`@cavos/kit`), which provisions a sponsored Stellar `G...` wallet and Classic USDC trustline, then signs the deploy and fund transactions for a Trustless Work V1 Multi-Release Escrow.
+
+When a Reviewer opens a pull request labeled `stage:prove-bug`, GitHub Actions runs `npm test`, confirms the reproduction test fails, hashes the test file with `sha256sum`, and posts an HMAC-SHA256 signed proof to `/api/webhooks/ci-proof`. Buruu stores that 64-character digest and releases Milestone 1 (20% USDC) on Stellar Testnet.
+
+If a follow-up pull request edits or deletes the locked test file to make CI pass, Buruu rejects the webhook with HTTP `422 TEST_HASH_MISMATCH` and signs zero Stellar transactions. When a Developer opens a pull request labeled `stage:fix-bug` that fixes production code while leaving the test file byte-for-byte identical, CI reports `PASS` with the matching SHA-256 digest and Buruu releases Milestone 2 (80% USDC).
 
 ```mermaid
 flowchart LR
@@ -62,11 +65,13 @@ Executed live on **2026-12-15** via Cavos UI (`https://buruu.vercel.app`), Turso
 
 ## Try it in 60 seconds
 
-1. **Zero-login inspection:** Open **[buruu.vercel.app/bounties/demo-showcase](https://buruu.vercel.app/bounties/demo-showcase)** to inspect a verified Stellar Testnet dual-payout escrow (`CCYCJRG2...JVW2UJ`), click live Stellar Expert links, and test the interactive **`Simulate Tampered Hash (422)`** sandbox.
-2. **Live GitHub Actions bounty:** Open **[buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7)** to inspect the completed `rebelchain/buruu-demo-repo` bounty with live on-chain indexer status and full CI audit log.
-3. **Create a live bounty:** Visit **[buruu.vercel.app/bounties/new](https://buruu.vercel.app/bounties/new)**, sign in with GitHub via Cavos, activate your Classic USDC trustline, fund with Testnet USDC ([Circle Faucet](https://faucet.circle.com/)), and deploy your own escrow.
+Open [buruu.vercel.app/bounties/demo-showcase](https://buruu.vercel.app/bounties/demo-showcase) without logging in to inspect a verified Stellar Testnet dual-payout escrow (`CCYCJRG2...JVW2UJ`), follow the live Stellar Expert links, and click `Simulate Tampered Hash (422)` in the isolated client sandbox.
 
-**Run locally (optional, Node.js `>= 22.6`):**
+Open [buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) to inspect the completed end-to-end bounty from `rebelchain/buruu-demo-repo` with live Trustless Work V1 indexer state and the full CI delivery log from PR #1 through PR #3.
+
+To deploy your own Testnet escrow, visit [buruu.vercel.app/bounties/new](https://buruu.vercel.app/bounties/new), sign in with GitHub via Cavos, activate your Classic USDC trustline, fund the wallet from the [Circle Faucet](https://faucet.circle.com/), and submit the form.
+
+To run the web app locally (Node.js `>= 22.6`):
 
 ```bash
 git clone https://github.com/rebelchain/buruu.git && cd buruu
@@ -110,10 +115,6 @@ Executes 5 checks and prints `ALL CHECKS PASSED (5/5)`: TypeScript `typecheck`, 
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md): System topology, on-chain vs. off-chain trust boundary, state machine, design trade-offs, and timeout/fallback rules.
-- [Security](docs/SECURITY.md): Threat model, least-privilege key model, verified Red-Green test counts, and audit disclaimer.
-- [Limits](docs/LIMITS.md): Honest boundaries between live Testnet behavior, simulated sandbox buttons, `MANAGED_BY_PLATFORM` items, and out-of-scope features.
-- [Demo script](docs/DEMO_SCRIPT.md): Step-by-step 3-minute judge reproduction guide for live Vercel and local execution.
-- [AI usage](AI_USAGE.md): Zero runtime LLM confirmation, development AI disclosure, and manual verification record.
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the system topology, on-chain and off-chain trust boundary, state transitions, and timeout fallbacks. Read [docs/SECURITY.md](docs/SECURITY.md) for the threat model, least-privilege key split, verified Red-Green test counts, and audit disclaimer. Read [docs/LIMITS.md](docs/LIMITS.md) for what runs live on Stellar Testnet today versus simulated sandbox controls and out-of-scope items. Read [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the 3-minute judge reproduction steps, and [AI_USAGE.md](AI_USAGE.md) for the zero-runtime-LLM confirmation and development disclosure.
 
 *Security notice: Tested by the team on Stellar Testnet and offline Red-Green test suites; not externally audited.*

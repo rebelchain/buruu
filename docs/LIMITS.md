@@ -13,32 +13,22 @@ This document states explicitly what Buruu verifies live on Stellar Testnet toda
 
 ## Testnet-only and operational caps
 
-- **Network restriction:** Stellar Testnet only (`Test SDF Network ; September 2015`). Mainnet deployment and real-money payouts are strictly out of scope.
-- **Maintainer XLM fee requirement:** Cavos sponsors base XLM reserves and Classic USDC trustline entries, leaving newly provisioned accounts with `0.0000000 XLM` spendable balance. Because Trustless Work V1 transactions use the Maintainer as `sourceAccount`, Maintainers need a small Testnet XLM balance for Soroban network fees (~0.01 XLM per tx) in addition to Testnet USDC.
-- **Trustless Work V1 protocol fee & rate limit:** Trustless Work V1 deducts a `0.3%` protocol fee on released milestones and enforces `50 req / 60s`. Buruu caches `GET /helper/get-escrow-by-contract-ids` reads in process memory for `10s TTL` and degrades to `escrowSyncStatus: "unavailable"` if the indexer is unreachable.
-- **UI bounty amount guardrail:** `/bounties/new` caps `totalUsdc` at `10,000,000` in the form input.
+Buruu runs exclusively on Stellar Testnet (`Test SDF Network ; September 2015`). Stellar Mainnet deployment and real-money payouts are outside hackathon scope.
+
+Cavos sponsors base XLM reserves and Classic USDC trustline entries, which leaves newly provisioned accounts with `0.0000000 XLM` spendable balance. Because Trustless Work V1 deploy and fund transactions use the Maintainer as `sourceAccount`, Maintainers need a small Testnet XLM balance for Soroban network fees (~0.01 XLM per transaction) alongside Testnet USDC.
+
+Trustless Work V1 deducts a `0.3%` protocol fee on released milestones and enforces a `50 req / 60s` API rate limit. Buruu caches `GET /helper/get-escrow-by-contract-ids` reads in process memory for `10s TTL` and degrades to `escrowSyncStatus: "unavailable"` if the indexer is unreachable. On `/bounties/new`, the UI form caps `totalUsdc` at `10,000,000`.
 
 ## Managed by platform (`MANAGED_BY_PLATFORM`)
 
-- **Hosting & TLS:** Vercel serverless runtime, TLS termination, and edge DDoS mitigation.
-- **Managed database:** Turso `libSQL` storage and backups in `AWS US East (Virginia)`.
-- **Wallet key isolation & reserve sponsorship:** Cavos `@cavos/kit` GitHub OAuth vault, embedded signer isolation, and Testnet XLM reserve/trustline sponsorship.
-- **On-chain escrow execution & indexing:** Trustless Work V1 Soroban Multi-Release Escrow contracts and indexer API.
+Vercel manages serverless function execution, TLS termination, and edge DDoS mitigation. Turso manages `libSQL` storage and backups in `AWS US East (Virginia)`. Cavos `@cavos/kit` manages GitHub OAuth vaults, embedded signer isolation, and Testnet XLM reserve and trustline sponsorship. Trustless Work V1 manages the Soroban Multi-Release Escrow contracts and indexer API.
 
 ## Untested or out of scope (`UNTESTED` / Hackathon Scope)
 
-- **No external audit:** Tested by the team on Stellar Testnet and offline Red-Green test suites; not externally audited.
-- **No custom Soroban contracts:** Explicitly uses Trustless Work V1 Multi-Release Escrow only.
-- **No `@cavos/reserve`:** Excluded because it supports classic operations only and rejects Soroban/arbitrary XDR envelopes.
-- **No multi-instance distributed rate limiting:** Inbound rate limiting and `10s` indexer cache are per-process, not backed by Redis/Upstash.
-- **No high-concurrency burst load testing:** Load behavior above Trustless Work V1's `50 req / 60s` cap is untested.
-- **No GitHub App OIDC JWT attestation:** Webhook authentication uses repo-scoped HMAC-SHA256 (`GITHUB_WEBHOOK_SECRET`) rather than short-lived GitHub Actions OIDC tokens.
-- **No dispute arbitration UI:** `disputeResolver` is wired on-chain to the Maintainer's `G...` wallet, but no interactive dispute resolution screen is built.
-- **No multi-repo GitHub App installation, org billing, or browser extension wallet fallback (Freighter/Lobstr).**
+Buruu has been tested by the team on Stellar Testnet and offline Red-Green suites (`bash scripts/verify.sh`), and has not undergone an external security audit. It uses Trustless Work V1 Multi-Release Escrow exclusively with no custom Soroban contracts, and excludes `@cavos/reserve` because `@cavos/reserve` supports classic operations only and rejects Soroban or arbitrary XDR envelopes.
+
+Multi-instance distributed rate limiting (Redis or Upstash) and burst load behavior above Trustless Work V1's `50 req / 60s` cap are untested. Webhook authentication uses repo-scoped HMAC-SHA256 (`GITHUB_WEBHOOK_SECRET`) instead of GitHub Actions OIDC JWT attestation. On-chain `disputeResolver` is assigned to the Maintainer's `G...` wallet without an interactive dispute UI. Multi-repo GitHub App installation, organization billing, and browser extension wallet fallbacks (Freighter or Lobstr) are not built.
 
 ## Roadmap beyond hackathon
 
-1. Replace repo-scoped HMAC secrets with GitHub Actions OIDC JWT verification and repository/workflow-ref pinning.
-2. Add fee-bump sponsorship for Maintainer Soroban deploy/fund transactions so Cavos wallets with `0 XLM` never need manual XLM top-ups.
-3. Add distributed Redis rate limiting across multi-region serverless replicas.
-4. Commission an independent security review before any Stellar Mainnet consideration.
+Next steps after the hackathon are replacing repo-scoped HMAC secrets with GitHub Actions OIDC JWT verification pinned to repository and workflow refs, adding fee-bump sponsorship for Maintainer Soroban deploy and fund transactions so `0 XLM` Cavos wallets never need manual XLM top-ups, backing rate limits with distributed Redis across serverless regions, and commissioning an independent security review before considering Stellar Mainnet.

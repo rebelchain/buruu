@@ -4,11 +4,13 @@
 
 ## Trust boundary and least-privilege key model
 
-Buruu separates signing authority across two distinct boundaries so neither the browser nor the backend attestor holds unchecked control over funds:
+Buruu splits signing authority across two boundaries so neither the browser nor the backend attestor holds unchecked control over funds.
 
-- **Maintainer wallet (Cavos `@cavos/kit`):** Controls escrow creation (`signer`), funding (`signer`), `platformAddress`, and `disputeResolver`. Maintainer keys stay inside Cavos embedded wallet isolation; the Buruu server never sees maintainer private keys.
-- **CI Attestor (`CI_ATTESTOR_SECRET`, server-only):** Assigned ONLY `approver`, `serviceProvider`, and `releaseSigner` on deployed escrows. It never holds maintainer funds, never holds `disputeResolver`, and only signs `unsignedTransaction` envelopes returned by Trustless Work V1 for verified milestone transitions.
-- **Client-bundle secret isolation:** Server-only secrets (`TRUSTLESS_WORK_API_KEY`, `CI_ATTESTOR_SECRET`, `GITHUB_WEBHOOK_SECRET`, `DATABASE_AUTH_TOKEN`, `DATABASE_URL`) are restricted to Next.js Server Components, Route Handlers, and server library modules. Client components (`"use client"`) read only public `NEXT_PUBLIC_CAVOS_*` variables.
+The Maintainer wallet inside Cavos `@cavos/kit` controls escrow creation (`signer`), funding (`signer`), `platformAddress`, and `disputeResolver`. Maintainer keys stay inside Cavos embedded wallet isolation, and the Buruu server never sees maintainer private keys.
+
+The server-only `CI_ATTESTOR_SECRET` holds only `approver`, `serviceProvider`, and `releaseSigner` on deployed escrows. It never holds maintainer funds, never holds `disputeResolver`, and only signs `unsignedTransaction` envelopes returned by Trustless Work V1 for verified milestone transitions.
+
+Server-only environment variables (`TRUSTLESS_WORK_API_KEY`, `CI_ATTESTOR_SECRET`, `GITHUB_WEBHOOK_SECRET`, `DATABASE_AUTH_TOKEN`, `DATABASE_URL`) stay inside Next.js Server Components, Route Handlers, and server library modules. Client components (`"use client"`) read only public `NEXT_PUBLIC_CAVOS_*` variables, enforced on every build by [check-hygiene.mjs](../scripts/check-hygiene.mjs).
 
 ## Threat model
 
@@ -47,7 +49,6 @@ Each of the 5 core invariants in [core-invariants.test.ts](../tests/red/core-inv
 
 ## Not covered in hackathon scope
 
-- Independent third-party security audit or formal verification of backend orchestration or underlying Trustless Work V1 Soroban contracts.
-- Distributed rate limiting (e.g., Redis/Upstash) across multi-region serverless replicas.
-- GitHub App OIDC JWT attestation (current scope uses repo-scoped HMAC-SHA256 `GITHUB_WEBHOOK_SECRET`).
-- Automated on-chain dispute arbitration UI beyond wiring `disputeResolver` to the Maintainer's `G...` wallet.
+No independent third-party security audit or formal verification has been performed on the backend orchestration or the underlying Trustless Work V1 Soroban contracts.
+
+Inbound rate limiting and the `10s` indexer cache run per process rather than in a distributed store such as Redis or Upstash across multi-region serverless replicas. Webhook authentication uses a repo-scoped HMAC-SHA256 secret (`GITHUB_WEBHOOK_SECRET`) rather than short-lived GitHub Actions OIDC JWT attestation. The `disputeResolver` role is wired on-chain to the Maintainer's `G...` wallet, but no interactive dispute arbitration UI is included.

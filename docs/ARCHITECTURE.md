@@ -22,19 +22,11 @@ flowchart TD
 
 ## Trust boundary (on-chain vs. off-chain)
 
-1. **On-chain source of truth (Stellar Testnet via Trustless Work V1 Multi-Release Escrow):**
-   - Holds the single funded Classic Testnet USDC escrow vault (`USDC`, issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`).
-   - Enforces immutable milestone amounts (default 20% Reviewer on Milestone 0, 80% Developer on Milestone 1), receiver `G...` addresses, and role-gated transitions (`approver`, `serviceProvider`, `releaseSigner`, `disputeResolver`).
-   - Escrow balances and milestone flags are read directly from Trustless Work V1 indexer endpoints (`GET /helper/get-escrow-by-contract-ids`), with no custom blockchain indexer daemon.
+The on-chain source of truth lives on Stellar Testnet inside a single Trustless Work V1 Multi-Release Escrow funded with Classic Testnet USDC (issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`). That contract enforces immutable milestone amounts (default 20% to the Reviewer on Milestone 0, 80% to the Developer on Milestone 1), fixed receiver `G...` addresses, and role-gated transitions across `approver`, `serviceProvider`, `releaseSigner`, and `disputeResolver`. Buruu reads escrow balances and milestone flags directly from Trustless Work V1 indexer endpoints (`GET /helper/get-escrow-by-contract-ids`) instead of running a custom blockchain indexer.
 
-2. **Off-chain trusted server boundary (Next.js Route Handlers + `CI_ATTESTOR`):**
-   - Proxies all Trustless Work V1 REST calls so `TRUSTLESS_WORK_API_KEY` never enters the browser.
-   - Verifies incoming GitHub Actions proofs with timing-safe HMAC-SHA256 (`GITHUB_WEBHOOK_SECRET`), enforces `X-Buruu-Delivery-Id` uniqueness in SQLite/libSQL, and enforces the SHA-256 lock invariant (`PROVE_BUG` locks `locked_test_path` + `locked_test_sha256` on `FAIL`; `FIX_BUG` requires `PASS` with identical path and byte-for-byte `testSha256`).
-   - Signs exact `unsignedTransaction` XDR envelopes for `change-milestone-status`, `approve-milestone`, and `release-milestone-funds` using `CI_ATTESTOR_SECRET` via `@stellar/stellar-sdk` without re-simulating or mutating operations.
+The off-chain trusted server boundary runs inside Next.js Route Handlers and the `CI_ATTESTOR` module. It proxies all Trustless Work V1 REST calls so `TRUSTLESS_WORK_API_KEY` never reaches the browser. It verifies incoming GitHub Actions webhooks with timing-safe HMAC-SHA256 (`GITHUB_WEBHOOK_SECRET`), enforces `X-Buruu-Delivery-Id` primary-key uniqueness in SQLite or Turso libSQL, and enforces the SHA-256 lock rule (`PROVE_BUG` locks `locked_test_path` and `locked_test_sha256` on `FAIL`; `FIX_BUG` requires `PASS` with an identical path and byte-for-byte `testSha256`). When a milestone qualifies, `CI_ATTESTOR` signs the exact `unsignedTransaction` XDR envelopes for `change-milestone-status`, `approve-milestone`, and `release-milestone-funds` using `CI_ATTESTOR_SECRET` via `@stellar/stellar-sdk` without re-simulating or mutating operations.
 
-3. **Off-chain untrusted client boundary (Browser + Cavos `@cavos/kit` + GitHub Actions Runner):**
-   - Browser holds zero server secrets. Maintainers sign `deploy` and `fund` `unsignedTransaction` envelopes on-device via Cavos `wallet.signXdr()` and post `signedXdr` back to the server for submission.
-   - GitHub Actions webhook payloads are treated as untrusted input until HMAC signature, Zod schema, `deliveryId` uniqueness, `repoSlug`, and SHA-256 invariants pass server-side checks.
+The off-chain untrusted client boundary covers the browser, Cavos `@cavos/kit`, and the GitHub Actions runner. The browser holds zero server secrets; Maintainers sign `deploy` and `fund` `unsignedTransaction` envelopes on-device through Cavos `wallet.signXdr()` and post `signedXdr` back to the server for submission. Incoming webhook payloads from GitHub Actions remain untrusted until HMAC signature, Zod schema, `deliveryId` uniqueness, `repoSlug`, and SHA-256 checks all pass on the server.
 
 ## Module responsibilities
 
@@ -51,22 +43,22 @@ flowchart TD
 
 ## Deterministic dual-payout state machine
 
-1. `DRAFT`: Maintainer creates bounty after server verifies all three Stellar `G...` addresses hold authorized Classic Testnet USDC trustlines.
-2. `DEPLOYED_UNFUNDED`: Maintainer signs exact V1 deploy XDR via Cavos (`wallet.signXdr`) and server submits via `POST /helper/send-transaction`, persisting `contract_id` and `deploy_tx_hash`.
-3. `FUNDED`: Maintainer signs exact V1 fund XDR via Cavos and server submits, persisting `fund_tx_hash`.
-4. `M1_PAID`: GitHub Actions sends `PROVE_BUG` (`testResult: "FAIL"`). Server locks `locked_test_path` + `locked_test_sha256` and `CI_ATTESTOR` executes Milestone `"0"` (`STATUS_CHANGED` -> `APPROVED` -> `RELEASED`, 20% USDC to Reviewer).
-5. `COMPLETED`: GitHub Actions sends `FIX_BUG` (`testResult: "PASS"`). Server verifies `testFilePath === locked_test_path` and `testSha256 === locked_test_sha256` (otherwise `422 TEST_HASH_MISMATCH`), then `CI_ATTESTOR` executes Milestone `"1"` (`STATUS_CHANGED` -> `APPROVED` -> `RELEASED`, 80% USDC to Developer).
+A bounty starts in `DRAFT` after the server confirms all three Stellar `G...` addresses hold authorized Classic Testnet USDC trustlines. It moves to `DEPLOYED_UNFUNDED` once the Maintainer signs the V1 deploy XDR via Cavos `wallet.signXdr()` and the server submits it through `POST /helper/send-transaction`, persisting `contract_id` and `deploy_tx_hash`. It moves to `FUNDED` once the Maintainer signs and submits the V1 fund XDR, persisting `fund_tx_hash`.
+
+When GitHub Actions sends a `PROVE_BUG` proof with `testResult: "FAIL"`, the server locks `locked_test_path` and `locked_test_sha256`, and `CI_ATTESTOR` steps Milestone `"0"` through `STATUS_CHANGED`, `APPROVED`, and `RELEASED` to pay 20% USDC to the Reviewer and transition the bounty to `M1_PAID`. When GitHub Actions sends a `FIX_BUG` proof with `testResult: "PASS"`, the server verifies `testFilePath === locked_test_path` and `testSha256 === locked_test_sha256` (returning `422 TEST_HASH_MISMATCH` on any mismatch), then `CI_ATTESTOR` steps Milestone `"1"` through `STATUS_CHANGED`, `APPROVED`, and `RELEASED` to pay 80% USDC to the Developer and transition the bounty to `COMPLETED`.
 
 ## Key design trade-offs
 
-- **Trustless Work V1 Multi-Release Escrow over custom Soroban contracts:** Reuses an existing Soroban multi-release escrow primitive with native indexer endpoints, eliminating custom contract deployment surface during a hackathon window.
-- **Deterministic SHA-256 CI attestation over runtime LLM review:** Payout decisions cannot hallucinate or be prompt-injected; the only condition for Milestone 2 is byte-for-byte test file equality plus a passing test run.
-- **Exact XDR signing without re-simulation:** Both Cavos `wallet.signXdr` and server-side `TransactionBuilder.fromXDR` sign the exact envelope returned by Trustless Work V1, preventing Soroban auth-entry or footprint invalidation.
-- **Classic USDC issuer (`G...`) instead of SAC (`C...`):** Trustless Work V1 `trustline.address` requires the Classic Stellar issuer (`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`), validated strictly in `buildDeployMultiReleasePayload`.
+Buruu uses Trustless Work V1 Multi-Release Escrow rather than a custom Soroban contract to reuse an existing Soroban multi-release escrow primitive and its indexer endpoints without introducing custom contract attack surface during a hackathon window.
+
+Payout verification uses deterministic SHA-256 CI attestation rather than a runtime LLM reviewer so payout decisions cannot hallucinate or be prompt-injected. The sole condition for Milestone 2 is byte-for-byte test file equality plus a passing test run.
+
+Both Cavos `wallet.signXdr()` and server-side `TransactionBuilder.fromXDR` sign the exact XDR envelope returned by Trustless Work V1 without re-simulation, preventing Soroban auth-entry or footprint invalidation. Payload builders in [client.ts](../src/lib/trustless-work/client.ts) strictly enforce the Classic Stellar USDC issuer `G...` (`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) rather than the Soroban SAC `C...`, matching Trustless Work V1's `trustline.address` schema.
 
 ## Timeouts, rate limits, and fallbacks
 
-- **Trustless Work V1 timeout (`15s` `AbortController`):** Aborts stalled calls and returns `504 UPSTREAM_TIMEOUT`. Because `m1_step` and `m2_step` persist after each completed sub-step (`STATUS_CHANGED`, `APPROVED`, `RELEASED`), retries resume from the exact incomplete step without repeating completed on-chain transactions.
-- **Trustless Work V1 read rate limit (`50 req / 60s`):** `GET /helper/get-escrow-by-contract-ids` responses are cached in server memory for `10s TTL`. If the indexer is unreachable or times out, `GET /api/bounties/[id]` degrades gracefully to HTTP `200` with `escrowSyncStatus: "unavailable"` while preserving the local SQLite bounty and CI delivery audit log.
-- **Stellar RPC timeout (`10s` `AbortController`):** `checkUsdcTrustline` automatically falls back to read-only Horizon Testnet (`https://horizon-testnet.stellar.org/accounts/{address}`) when Stellar RPC errors or times out.
-- **Wallet signing cancellation:** If the maintainer cancels `wallet.signXdr()` during deploy or fund, the bounty remains in `DRAFT` or `DEPLOYED_UNFUNDED` in SQLite and can be retried cleanly.
+Every Trustless Work V1 call runs under a `15s` `AbortController` timeout and returns `504 UPSTREAM_TIMEOUT` if stalled. Because `m1_step` and `m2_step` persist after each confirmed sub-step (`STATUS_CHANGED`, `APPROVED`, `RELEASED`), a retry resumes from the incomplete step without repeating completed on-chain transactions.
+
+To stay within Trustless Work V1's `50 req / 60s` read limit, `GET /helper/get-escrow-by-contract-ids` responses are cached in server memory for `10s TTL`. If the indexer is unreachable or times out, `GET /api/bounties/[id]` returns HTTP `200` with `escrowSyncStatus: "unavailable"` while keeping the local SQLite or Turso bounty state and CI audit log readable.
+
+Classic USDC trustline checks in [trustline.ts](../src/lib/stellar/trustline.ts) run with a `10s` `AbortController` timeout against Stellar Testnet RPC and fall back automatically to read-only Horizon Testnet (`https://horizon-testnet.stellar.org/accounts/{address}`) on RPC errors or timeouts. If a Maintainer cancels `wallet.signXdr()` during deploy or fund, the bounty stays in `DRAFT` or `DEPLOYED_UNFUNDED` so the action can be retried cleanly.
