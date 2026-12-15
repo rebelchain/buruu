@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db/client";
+import { normalizeConfiguredEnv } from "@/lib/env";
 import { TrustlessWorkClient } from "@/lib/trustless-work/client";
 import { getBountyWithEscrowService } from "@/lib/bounties/service";
 
@@ -9,7 +10,7 @@ export async function GET(
 ) {
   const { id } = await context.params;
   const db = await getDb();
-  const twClient = process.env.TRUSTLESS_WORK_API_KEY
+  const twClient = normalizeConfiguredEnv(process.env.TRUSTLESS_WORK_API_KEY)
     ? new TrustlessWorkClient()
     : undefined;
 

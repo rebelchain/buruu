@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, SearchX } from "lucide-react";
 import { getDb } from "@/lib/db/client";
+import { normalizeConfiguredEnv } from "@/lib/env";
 import { TrustlessWorkClient } from "@/lib/trustless-work/client";
 import {
   getBountyWithEscrowService,
@@ -28,7 +29,7 @@ export default async function BountyDetailPage({
 
   try {
     const db = await getDb();
-    const twClient = process.env.TRUSTLESS_WORK_API_KEY
+    const twClient = normalizeConfiguredEnv(process.env.TRUSTLESS_WORK_API_KEY)
       ? new TrustlessWorkClient()
       : undefined;
 

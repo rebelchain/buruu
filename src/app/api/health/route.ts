@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db/client";
+import { normalizeConfiguredEnv } from "@/lib/env";
 
 export async function GET() {
   let dbReady = false;
@@ -15,8 +16,14 @@ export async function GET() {
     ok: dbReady,
     network: "testnet",
     db: dbReady ? "ready" : "error",
-    trustlessWorkConfigured: Boolean(process.env.TRUSTLESS_WORK_API_KEY),
-    attestorConfigured: Boolean(process.env.CI_ATTESTOR_SECRET),
-    webhookSecretConfigured: Boolean(process.env.GITHUB_WEBHOOK_SECRET),
+    trustlessWorkConfigured: Boolean(
+      normalizeConfiguredEnv(process.env.TRUSTLESS_WORK_API_KEY)
+    ),
+    attestorConfigured: Boolean(
+      normalizeConfiguredEnv(process.env.CI_ATTESTOR_SECRET)
+    ),
+    webhookSecretConfigured: Boolean(
+      normalizeConfiguredEnv(process.env.GITHUB_WEBHOOK_SECRET)
+    ),
   });
 }

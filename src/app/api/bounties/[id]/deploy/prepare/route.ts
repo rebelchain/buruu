@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
+import { normalizeConfiguredEnv } from "@/lib/env";
 import { TrustlessWorkClient } from "@/lib/trustless-work/client";
 import { prepareDeployService } from "@/lib/bounties/service";
 
@@ -12,7 +13,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const attestorSecret = process.env.CI_ATTESTOR_SECRET ?? "";
+  const attestorSecret = normalizeConfiguredEnv(process.env.CI_ATTESTOR_SECRET);
   if (!attestorSecret) {
     return NextResponse.json(
       { ok: false, code: "SERVER_MISCONFIGURED", error: "CI_ATTESTOR_SECRET not configured" },

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { CavosProvider, useCavos } from "@cavos/kit/react";
 import { USDC_ASSET_CODE, USDC_TESTNET_ISSUER } from "@/lib/constants";
+import { normalizeConfiguredEnv } from "@/lib/env";
 import { useTheme } from "@/components/theme-provider";
 
 export interface BuruuWalletContextValue {
@@ -217,7 +218,7 @@ function CavosWalletBridge({ children }: { children: ReactNode }) {
 
 export function BuruuWalletProvider({ children }: { children: ReactNode }) {
   const { theme } = useTheme();
-  const appId = process.env.NEXT_PUBLIC_CAVOS_APP_ID;
+  const appId = normalizeConfiguredEnv(process.env.NEXT_PUBLIC_CAVOS_APP_ID);
   const appSalt = process.env.NEXT_PUBLIC_CAVOS_APP_SALT || "buruu-testnet-v1";
   const network =
     process.env.NEXT_PUBLIC_CAVOS_NETWORK === "mainnet" ? "mainnet" : "testnet";

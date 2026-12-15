@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db/client";
+import { normalizeConfiguredEnv } from "@/lib/env";
 import { TrustlessWorkClient } from "@/lib/trustless-work/client";
 import { processCiProofWebhook } from "@/lib/ci-verifier/attestor";
 
 export async function POST(request: Request) {
-  const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET ?? "";
-  const attestorSecret = process.env.CI_ATTESTOR_SECRET ?? "";
+  const webhookSecret = normalizeConfiguredEnv(process.env.GITHUB_WEBHOOK_SECRET);
+  const attestorSecret = normalizeConfiguredEnv(process.env.CI_ATTESTOR_SECRET);
 
   if (!webhookSecret || !attestorSecret) {
     return NextResponse.json(
