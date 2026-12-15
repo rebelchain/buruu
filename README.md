@@ -10,7 +10,7 @@
 
 ![Buruu editorial settlement ledger](docs/cover.jpg)
 
-## The problem
+## Why Buruu Exist
 
 A contributor finds a bug, isolates it into a minimal failing test, and posts it on GitHub. Nothing pays them. Bounty platforms only pay when the final fix merges, so the hardest half of debugging stays unpaid and maintainers keep getting vague bug reports.
 
