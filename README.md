@@ -6,7 +6,7 @@
 
 **Buruu** splits one USDC bug bounty on Stellar Testnet into two automatic payouts: 20% for proving the bug with a failing test, and 80% for fixing it without touching that test. Maintainers sign in with GitHub via Cavos, fund one Trustless Work V1 Multi-Release escrow, and let GitHub Actions verify each milestone against the locked SHA-256 hash.
 
-[Live App](https://buruu.vercel.app) · [Live Bounty Proof](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) · [Demo Target Repo](https://github.com/rebelchain/buruu-demo-repo) · [Verify it yourself](#verify-it-yourself) · Track: Open / Builder Tools (Build Your Bridge)
+[Live App](https://buruu.vercel.app) · [Demo Video (2m 44s)](https://youtu.be/FP5pWLugrkw) · [Live Bounty Proof](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) · [Demo Target Repo](https://github.com/rebelchain/buruu-demo-repo) · [Verify it yourself](#verify-it-yourself) · Track: Open / Builder Tools (Build Your Bridge)
 
 ![Buruu editorial settlement ledger](docs/cover.jpg)
 
