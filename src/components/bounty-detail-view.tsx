@@ -634,7 +634,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                     Test SHA-256 Anti-Tamper Guardrail
                   </h2>
                   <span className="text-xs text-ink-subtle">
-                    Local simulation · no wallet required
+                    Interactive Sandbox · Simulated
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">

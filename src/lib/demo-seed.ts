@@ -34,7 +34,7 @@ export function getDemoShowcasePayload(): BountyDetailPayload {
     issue_number: 1,
     title: "Fix negative discount overflow in checkout pricing engine",
     description:
-      "When a coupon percentage exceeds 100%, calculateTotal() returns a negative invoice balance instead of clamping at 0.00. Milestone 1 paid 20% USDC (1.00 USDC gross / 0.997 USDC net after 0.3% protocol fee) to the Bug Prover; Milestone 2 paid 80% USDC (4.00 USDC gross / 3.988 USDC net) once the exact same test file passed.",
+      "When discountPct exceeds 100%, calculateTotal() returns -50 instead of clamping at 0.00. Milestone 1 pays 20% USDC on failing test lock; Milestone 2 pays 80% USDC once the identical test passes.",
     total_usdc: 5,
     prover_split_pct: 20,
     fixer_split_pct: 80,

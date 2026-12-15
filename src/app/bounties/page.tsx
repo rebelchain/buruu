@@ -39,15 +39,19 @@ export default async function BountiesBoardPage() {
     dbBounties = [];
   }
 
-  const demoShowcase = getDemoShowcasePayload().bounty;
-  const liveShowcase = dbBounties.find((b) => b.is_demo_showcase === 1) ?? null;
+  const demoPayload = getDemoShowcasePayload();
+  const demoShowcase = demoPayload.bounty;
+  const liveShowcase =
+    dbBounties.find((b) => b.is_demo_showcase === 1) ??
+    dbBounties.find((b) => b.status === "COMPLETED") ??
+    null;
   const showcase = liveShowcase ?? demoShowcase;
-  const showcaseIsSimulated = liveShowcase === null;
+  const showcaseIsSimulated = liveShowcase ? false : demoPayload.isSimulated;
 
   const ledgerRows: Array<{ bounty: BountyRecord; simulated: boolean }> =
     dbBounties.length > 0
       ? dbBounties.map((b) => ({ bounty: b, simulated: false }))
-      : [{ bounty: demoShowcase, simulated: true }];
+      : [{ bounty: demoShowcase, simulated: demoPayload.isSimulated }];
 
   const showcaseTotal = formatUsdc(showcase.total_usdc);
   const showcaseMilestonesSummary =
@@ -110,7 +114,7 @@ export default async function BountiesBoardPage() {
                 >
                   {showcase.title}
                 </h2>
-                <p className="line-clamp-3 text-[0.875rem] leading-[1.55] text-ink-muted sm:line-clamp-none sm:text-[0.9rem] sm:leading-[1.6]">
+                <p className="line-clamp-2 text-[0.875rem] leading-[1.55] text-ink-muted sm:text-[0.9rem] sm:leading-[1.6]">
                   {showcase.description}
                 </p>
               </div>

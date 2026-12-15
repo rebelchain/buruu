@@ -83,8 +83,8 @@ export function LandingNavbar() {
               data-testid="landing-demo-cta"
               className="instrument-btn inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.84rem] font-medium text-ink"
             >
-              <StatusRing tone="gilt" />
-              <span>Demo Mode</span>
+              <StatusRing tone="positive" />
+              <span>Live Proof</span>
             </Link>
 
             <Link
@@ -176,8 +176,8 @@ export function LandingNavbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="instrument-btn flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 text-sm font-medium text-ink"
                 >
-                  <StatusRing tone="gilt" />
-                  <span>Demo Mode</span>
+                  <StatusRing tone="positive" />
+                  <span>Live Proof</span>
                 </Link>
                 <Link
                   href="/bounties"

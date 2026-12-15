@@ -90,7 +90,13 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
               className="instrument-tag hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-ink sm:inline-flex"
             >
               <StatusRing tone={wallet.isAuthenticated ? "positive" : "gilt"} />
-              <span>{wallet.isAuthenticated ? "Live Wallet" : "Demo Mode"}</span>
+              <span>
+                {wallet.isAuthenticated
+                  ? "Live Wallet"
+                  : isSimulated
+                    ? "Demo Mode"
+                    : "Read-Only"}
+              </span>
             </span>
           </div>
 
@@ -212,7 +218,7 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
                     ? "Live Cavos Wallet"
                     : isSimulated
                       ? "Demo Mode · No Wallet Required"
-                      : "Demo Mode · Stellar Testnet"}
+                      : "Read-Only · Stellar Testnet"}
                 </span>
               </span>
 
