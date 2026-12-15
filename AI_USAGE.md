@@ -25,3 +25,7 @@ Every critical security and protocol invariant was verified directly by executin
 - **Trustless Work V1 asset address & schema traps:** Caught and enforced that V1 `trustline.address` requires the Classic Testnet USDC issuer `G...` (`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) rather than the Soroban SAC `C...`, `milestoneIndex` must be a string (`"0"` / `"1"`), `change-milestone-status` requires `newEvidence`, and `approve-milestone` must omit `newFlag`/`approved`.
 - **Cavos onboarding sequence & package boundary:** Avoided `@cavos/reserve` (incompatible with Soroban/arbitrary XDR) and pinned `@cavos/kit` `0.7.1` (`>= 0.5.3`) so `wallet.create()` executes before `wallet.addTrustline()`.
 - **Legacy boilerplate removal:** Audited and removed unused starter directories (`apps/`, `contracts/`, `tests/red/README.md`) and a duplicate legacy JS demo (`examples/demo-repo/src/discount.js` + `test/discount.test.js`) superseded by the TypeScript pricing flow.
+
+## Demo video audio disclosure
+
+The Build Your Bridge demo video (rendered in a separate Remotion workspace outside this repository) uses synthetic audio generated with ElevenLabs: English voice-over narration (`eleven_multilingual_v2`), four minimal UI sound effects (`eleven_text_to_sound_v3`), and one instrumental ambient background bed (`music_v2_5`, `force_instrumental: true`). All on-screen product screenshots, GitHub pull requests, Stellar Expert records, and `bash scripts/verify.sh` outputs shown in the video are real captures.
