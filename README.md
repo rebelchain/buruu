@@ -4,7 +4,7 @@
 [![Live on Vercel](https://img.shields.io/badge/Live-buruu.vercel.app-0f766e?style=flat-square)](https://buruu.vercel.app)
 [![Verify](https://github.com/rebelchain/buruu/actions/workflows/verify.yml/badge.svg)](https://github.com/rebelchain/buruu/actions/workflows/verify.yml)
 
-**Buruu splits one Stellar Testnet USDC bug-bounty escrow into two CI-verified payouts: 20% for proving the bug, 80% for fixing it without altering the test.** Maintainers fund one Trustless Work V1 Multi-Release Escrow with Cavos GitHub login, and GitHub Actions SHA-256 attestation releases both milestones automatically.
+**Buruu** splits one USDC bug bounty on Stellar Testnet into two automatic payouts: 20% for proving the bug with a failing test, and 80% for fixing it without touching that test. Maintainers sign in with GitHub via Cavos, fund one Trustless Work V1 Multi-Release escrow, and let GitHub Actions verify each milestone against the locked SHA-256 hash.
 
 [Live App](https://buruu.vercel.app) · [Live Bounty Proof](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) · [Demo Target Repo](https://github.com/rebelchain/buruu-demo-repo) · [Verify it yourself](#verify-it-yourself) · Track: Open / Builder Tools (Build Your Bridge)
 
@@ -12,11 +12,11 @@
 
 ## The problem
 
-A contributor finds a bug, spends two hours isolating it into a minimal failing test, and posts it on GitHub. Nothing pays them. Bounty platforms only pay when the final fix merges, so the hardest half of debugging stays unpaid and maintainers keep getting vague bug reports.
+A contributor finds a bug, isolates it into a minimal failing test, and posts it on GitHub. Nothing pays them. Bounty platforms only pay when the final fix merges, so the hardest half of debugging stays unpaid and maintainers keep getting vague bug reports.
 
 Wiring GitHub Actions straight to an escrow removes the manual payout step, but opens a different hole. A green CI check only says the tests passed today. It does not say the test file is the same one that proved the bug. A pull request can weaken an assertion, turn CI green, and unlock the escrow without fixing anything.
 
-Even when a payout is legitimate, most open-source contributors stop at the wallet screen. Asking a GitHub developer to install a browser extension, save a seed phrase, and buy XLM for gas just to claim a small USDC bounty means the money sits unclaimed.
+Claiming a small payout hits its own wall. A GitHub developer collecting $20 in USDC still has to install a browser extension, store a seed phrase, and buy XLM for gas and reserves before a wallet can even receive it.
 
 Buruu locks the 64-character SHA-256 of the failing test when Milestone 1 pays 20%, rejects any pull request that alters that file with HTTP `422`, and releases the remaining 80% on Stellar only when the real fix passes the exact same test. You can trigger the tamper check directly on `/bounties/demo-showcase` or reproduce the full flow locally with `tests/unit/demo-repo-flow.test.ts`.
 
@@ -41,26 +41,26 @@ flowchart LR
 
 ## Check by criterion
 
-| Criterion | What Buruu implements | Code & proof |
-| :--- | :--- | :--- |
-| **Trustless Work V1 Multi-Release** | Server-side V1 client deploys Classic USDC escrows, caches live indexer reads (10s TTL), and executes 3-step milestone releases without mutating XDRs. | [client.ts](src/lib/trustless-work/client.ts), [attestor.ts](src/lib/ci-verifier/attestor.ts), [Contract](https://stellar.expert/explorer/testnet/contract/CDFQIEZMORXKX4MP3VYGDIEK2D4QXJNRJSZH5AVFR5YQTLWT4LAMFEQ3) |
-| **Cavos `@cavos/kit` (`0.7.1`)** | GitHub OAuth provisions sponsored Stellar `G...` wallets (`wallet.create`), activates Classic USDC trustlines (`wallet.addTrustline`), and signs deploy/fund XDRs (`wallet.signXdr`). | [wallet-provider.tsx](src/components/wallet-provider.tsx), [trustline.ts](src/lib/stellar/trustline.ts) |
-| **Deterministic anti-tamper CI** | Timing-safe HMAC-SHA256 verification, SQLite/Turso replay guard (`409`), and byte-for-byte SHA-256 test lock (`422`). Zero runtime LLM. | [hmac.ts](src/lib/ci-verifier/hmac.ts), [route.ts](src/app/api/webhooks/ci-proof/route.ts), [bounty-verify.yml](examples/demo-repo/.github/workflows/bounty-verify.yml) |
-| **Working live demo** | Deployed on Vercel + Turso; completed end-to-end live flow from Cavos UI + real GitHub PRs on `rebelchain/buruu-demo-repo`. | [buruu.vercel.app](https://buruu.vercel.app), [Live Bounty](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) |
-| **Red-Green QA & CI** | 14/14 Vitest tests (5 Red-Green invariants + 9 unit/E2E), repo hygiene guard, and GitHub Actions CI. | [core-invariants.test.ts](tests/red/core-invariants.test.ts), [verify.sh](scripts/verify.sh), [verify.yml](.github/workflows/verify.yml) |
+| Criterion                           | What Buruu implements                                                                                                                                                                 | Code & proof                                                                                                                                                                                                         |
+| :---------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Trustless Work V1 Multi-Release** | Server-side V1 client deploys Classic USDC escrows, caches live indexer reads (10s TTL), and executes 3-step milestone releases without mutating XDRs.                                | [client.ts](src/lib/trustless-work/client.ts), [attestor.ts](src/lib/ci-verifier/attestor.ts), [Contract](https://stellar.expert/explorer/testnet/contract/CDFQIEZMORXKX4MP3VYGDIEK2D4QXJNRJSZH5AVFR5YQTLWT4LAMFEQ3) |
+| **Cavos `@cavos/kit` (`0.7.1`)**    | GitHub OAuth provisions sponsored Stellar `G...` wallets (`wallet.create`), activates Classic USDC trustlines (`wallet.addTrustline`), and signs deploy/fund XDRs (`wallet.signXdr`). | [wallet-provider.tsx](src/components/wallet-provider.tsx), [trustline.ts](src/lib/stellar/trustline.ts)                                                                                                              |
+| **Deterministic anti-tamper CI**    | Timing-safe HMAC-SHA256 verification, SQLite/Turso replay guard (`409`), and byte-for-byte SHA-256 test lock (`422`). Zero runtime LLM.                                               | [hmac.ts](src/lib/ci-verifier/hmac.ts), [route.ts](src/app/api/webhooks/ci-proof/route.ts), [bounty-verify.yml](examples/demo-repo/.github/workflows/bounty-verify.yml)                                              |
+| **Working live demo**               | Deployed on Vercel + Turso; completed end-to-end live flow from Cavos UI + real GitHub PRs on `rebelchain/buruu-demo-repo`.                                                           | [buruu.vercel.app](https://buruu.vercel.app), [Live Bounty](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7)                                                                                  |
+| **Red-Green QA & CI**               | 14/14 Vitest tests (5 Red-Green invariants + 9 unit/E2E), repo hygiene guard, and GitHub Actions CI.                                                                                  | [core-invariants.test.ts](tests/red/core-invariants.test.ts), [verify.sh](scripts/verify.sh), [verify.yml](.github/workflows/verify.yml)                                                                             |
 
 ## Live Stellar Testnet proof
 
 Executed live on **2026-12-15** via Cavos UI (`https://buruu.vercel.app`), Turso, Trustless Work V1, and real GitHub Actions PRs on [rebelchain/buruu-demo-repo](https://github.com/rebelchain/buruu-demo-repo) (Classic Testnet USDC issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`):
 
-| Step | Result | Stellar Expert (Testnet) |
-| :--- | :--- | :--- |
-| **Escrow Contract (`5.00 USDC`, 20/80)** | Deployed on Soroban | [`CDFQIEZM...4LAMFEQ3`](https://stellar.expert/explorer/testnet/contract/CDFQIEZMORXKX4MP3VYGDIEK2D4QXJNRJSZH5AVFR5YQTLWT4LAMFEQ3) |
-| **Deploy Escrow (Cavos `signXdr`)** | Confirmed | [`c167194e...72bb4f6ae`](https://stellar.expert/explorer/testnet/tx/c167194ed791fcf5d460d607a35082d98e062d7e80284dbfd66166f72bb4f6ae) |
-| **Fund Escrow (`5.00 USDC`)** | Confirmed | [`d7636c08...e132fbb97`](https://stellar.expert/explorer/testnet/tx/d7636c0887a23a44e90743f6252f025dfb0cbf35c4f3b50e75a7a7be132fbb97) |
-| **PR #1 (`stage:prove-bug`, M1 20%)** | `ACCEPTED` · `1.00 USDC` gross released | [`0dc14e23...4e0af6efa`](https://stellar.expert/explorer/testnet/tx/0dc14e237521298cc177e306a15d94fd9fa22448b69fa350b629db44e0af6efa) |
-| **PR #2 (`stage:fix-bug`, Tampered test)** | **`422 TEST_HASH_MISMATCH`** (`0` payout) | Blocked off-chain before signing |
-| **PR #3 (`stage:fix-bug`, M2 80%)** | `ACCEPTED` · `4.00 USDC` gross released | [`baf52c49...4eac2197f`](https://stellar.expert/explorer/testnet/tx/baf52c49cf0572e7917ecd3edefb925d410498a48b496bb029e6fe54eac2197f) |
+| Step                                       | Result                                    | Stellar Expert (Testnet)                                                                                                              |
+| :----------------------------------------- | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| **Escrow Contract (`5.00 USDC`, 20/80)**   | Deployed on Soroban                       | [`CDFQIEZM...4LAMFEQ3`](https://stellar.expert/explorer/testnet/contract/CDFQIEZMORXKX4MP3VYGDIEK2D4QXJNRJSZH5AVFR5YQTLWT4LAMFEQ3)    |
+| **Deploy Escrow (Cavos `signXdr`)**        | Confirmed                                 | [`c167194e...72bb4f6ae`](https://stellar.expert/explorer/testnet/tx/c167194ed791fcf5d460d607a35082d98e062d7e80284dbfd66166f72bb4f6ae) |
+| **Fund Escrow (`5.00 USDC`)**              | Confirmed                                 | [`d7636c08...e132fbb97`](https://stellar.expert/explorer/testnet/tx/d7636c0887a23a44e90743f6252f025dfb0cbf35c4f3b50e75a7a7be132fbb97) |
+| **PR #1 (`stage:prove-bug`, M1 20%)**      | `ACCEPTED` · `1.00 USDC` gross released   | [`0dc14e23...4e0af6efa`](https://stellar.expert/explorer/testnet/tx/0dc14e237521298cc177e306a15d94fd9fa22448b69fa350b629db44e0af6efa) |
+| **PR #2 (`stage:fix-bug`, Tampered test)** | **`422 TEST_HASH_MISMATCH`** (`0` payout) | Blocked off-chain before signing                                                                                                      |
+| **PR #3 (`stage:fix-bug`, M2 80%)**        | `ACCEPTED` · `4.00 USDC` gross released   | [`baf52c49...4eac2197f`](https://stellar.expert/explorer/testnet/tx/baf52c49cf0572e7917ecd3edefb925d410498a48b496bb029e6fe54eac2197f) |
 
 ## Try it in 60 seconds
 
@@ -79,14 +79,14 @@ cp .env.example .env.local && npm ci && npm run dev
 
 ## Built with
 
-| Layer | Technology & pinned version |
-| :--- | :--- |
-| **Escrow protocol** | Trustless Work V1 Multi-Release Escrow (`https://dev.api.trustlesswork.com`) |
-| **Wallet & onboarding** | Cavos `@cavos/kit` `0.7.1` (GitHub OAuth, sponsored Stellar `G...`, `signXdr`) |
-| **Blockchain SDK** | `@stellar/stellar-sdk` `17.5.0` (Stellar Testnet RPC + Horizon fallback) |
-| **Framework & UI** | Next.js `15.5.29` (App Router + Vercel Functions), React `19.3.1`, TypeScript `5.9.3`, Tailwind CSS `4.3.5`, `motion` `15.0.2`, `lucide-react` `1.91.0` |
-| **Persistence & validation** | Turso / SQLite `@libsql/client` `0.18.0`, Zod `3.25.76` |
-| **CI & verification** | GitHub Actions, Vitest `3.2.7`, Node.js `24` |
+| Layer                        | Technology & pinned version                                                                                                                             |
+| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Escrow protocol**          | Trustless Work V1 Multi-Release Escrow (`https://dev.api.trustlesswork.com`)                                                                            |
+| **Wallet & onboarding**      | Cavos `@cavos/kit` `0.7.1` (GitHub OAuth, sponsored Stellar `G...`, `signXdr`)                                                                          |
+| **Blockchain SDK**           | `@stellar/stellar-sdk` `17.5.0` (Stellar Testnet RPC + Horizon fallback)                                                                                |
+| **Framework & UI**           | Next.js `15.5.29` (App Router + Vercel Functions), React `19.3.1`, TypeScript `5.9.3`, Tailwind CSS `4.3.5`, `motion` `15.0.2`, `lucide-react` `1.91.0` |
+| **Persistence & validation** | Turso / SQLite `@libsql/client` `0.18.0`, Zod `3.25.76`                                                                                                 |
+| **CI & verification**        | GitHub Actions, Vitest `3.2.7`, Node.js `24`                                                                                                            |
 
 ## Codemap
 
@@ -116,4 +116,4 @@ Executes 5 checks and prints `ALL CHECKS PASSED (5/5)`: TypeScript `typecheck`, 
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the system topology, on-chain and off-chain trust boundary, state transitions, and timeout fallbacks. Read [docs/SECURITY.md](docs/SECURITY.md) for the threat model, least-privilege key split, verified Red-Green test counts, and audit disclaimer. Read [docs/LIMITS.md](docs/LIMITS.md) for what runs live on Stellar Testnet today versus simulated sandbox controls and out-of-scope items. Read [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the 3-minute judge reproduction steps, and [AI_USAGE.md](AI_USAGE.md) for the zero-runtime-LLM confirmation and development disclosure.
 
-*Security notice: Tested by the team on Stellar Testnet and offline Red-Green test suites; not externally audited.*
+_Security notice: Tested by the team on Stellar Testnet and offline Red-Green test suites; not externally audited._
