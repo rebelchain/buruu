@@ -64,18 +64,15 @@ Executed live on **2026-12-15** via Cavos UI (`https://buruu.vercel.app`), Turso
 
 ## Try it in 60 seconds
 
-Open [buruu.vercel.app/bounties/demo-showcase](https://buruu.vercel.app/bounties/demo-showcase) without logging in to inspect a verified Stellar Testnet dual-payout escrow (`CCYCJRG2...JVW2UJ`), follow the live Stellar Expert links, and click `Simulate Tampered Hash (422)` in the isolated client sandbox.
+1. **Inspect the public showcase (no login).** Open [buruu.vercel.app/bounties/demo-showcase](https://buruu.vercel.app/bounties/demo-showcase) to inspect a verified Stellar Testnet dual-payout escrow (`CCYCJRG2...JVW2UJ`), follow the live Stellar Expert links, and click `Simulate Tampered Hash (422)` in the isolated client sandbox.
+2. **Inspect the live GitHub Actions run.** Open [buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) to inspect the completed end-to-end bounty from `rebelchain/buruu-demo-repo` with live Trustless Work V1 indexer state and the full CI delivery log from PR #1 through PR #3.
+3. **Deploy your own Testnet escrow.** Visit [buruu.vercel.app/bounties/new](https://buruu.vercel.app/bounties/new), sign in with GitHub via Cavos, activate your Classic USDC trustline, fund the wallet from the [Circle Faucet](https://faucet.circle.com/), and submit the form.
+4. **Run locally (`Node.js >= 22.6`).**
 
-Open [buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) to inspect the completed end-to-end bounty from `rebelchain/buruu-demo-repo` with live Trustless Work V1 indexer state and the full CI delivery log from PR #1 through PR #3.
-
-To deploy your own Testnet escrow, visit [buruu.vercel.app/bounties/new](https://buruu.vercel.app/bounties/new), sign in with GitHub via Cavos, activate your Classic USDC trustline, fund the wallet from the [Circle Faucet](https://faucet.circle.com/), and submit the form.
-
-To run the web app locally (Node.js `>= 22.6`):
-
-```bash
-git clone https://github.com/rebelchain/buruu.git && cd buruu
-cp .env.example .env.local && npm ci && npm run dev
-```
+   ```bash
+   git clone https://github.com/rebelchain/buruu.git && cd buruu
+   cp .env.example .env.local && npm ci && npm run dev
+   ```
 
 ## Built with
 
@@ -114,6 +111,10 @@ Executes 5 checks and prints `ALL CHECKS PASSED (5/5)`: TypeScript `typecheck`, 
 
 ## Documentation
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the system topology, on-chain and off-chain trust boundary, state transitions, and timeout fallbacks. Read [docs/SECURITY.md](docs/SECURITY.md) for the threat model, least-privilege key split, verified Red-Green test counts, and audit disclaimer. Read [docs/LIMITS.md](docs/LIMITS.md) for what runs live on Stellar Testnet today versus simulated sandbox controls and out-of-scope items. Read [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the 3-minute judge reproduction steps, and [AI_USAGE.md](AI_USAGE.md) for the zero-runtime-LLM confirmation and development disclosure.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - System topology, on-chain and off-chain trust boundary, state transitions, and timeout fallbacks.
+- [docs/SECURITY.md](docs/SECURITY.md) - Threat model, least-privilege key split, verified Red-Green test counts, and audit disclaimer.
+- [docs/LIMITS.md](docs/LIMITS.md) - What runs live on Stellar Testnet today versus simulated sandbox controls and out-of-scope items.
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) - Step-by-step 3-minute judge reproduction guide for live Vercel and local verification.
+- [AI_USAGE.md](AI_USAGE.md) - Zero-runtime-LLM confirmation and development AI disclosure.
 
 _Security notice: Tested by the team on Stellar Testnet and offline Red-Green test suites; not externally audited._
