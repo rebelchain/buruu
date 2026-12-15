@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
-  CheckCircle2,
   ExternalLink,
   GitBranch,
   Loader2,
@@ -14,7 +14,6 @@ import {
   Moon,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Sun,
   Wallet,
   X,
@@ -22,12 +21,15 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { useBuruuWallet } from "@/components/wallet-provider";
 import { CopyChip, truncateMiddle } from "@/components/copy-chip";
+import { HashMatchIcon, SealLockIcon, StatusRing } from "@/components/icons";
 
 interface AppHeaderProps {
   isSimulated?: boolean;
 }
 
 export function AppHeader({ isSimulated = false }: AppHeaderProps) {
+  const pathname = usePathname();
+  const isNewBountyPage = pathname === "/bounties/new";
   const { theme, toggleTheme } = useTheme();
   const wallet = useBuruuWallet();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -63,15 +65,15 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 h-[60px] border-b border-line bg-canvas/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 h-[60px] border-b border-line-subtle bg-canvas/80 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          {/* Left: Wordmark + Permanent Testnet Badge */}
+          {/* Left: Wordmark + Instrument Network & Mode Tags */}
           <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
               href="/"
               className="flex min-h-[44px] items-center gap-2 text-base font-medium tracking-[-0.02em] text-ink"
             >
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-line bg-surface text-xs font-semibold text-ink">
+              <span className="instrument-tag inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-semibold text-ink">
                 B
               </span>
               <span>Buruu</span>
@@ -79,23 +81,19 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
 
             <span
               data-testid="network-badge"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-raised px-2.5 py-1 text-xs font-medium text-ink-muted"
+              className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-ink-muted"
             >
-              <span
-                className="h-1.5 w-1.5 rounded-full bg-positive"
-                aria-hidden="true"
-              />
+              <StatusRing tone="positive" />
               <span>Stellar Testnet</span>
             </span>
 
-            {wallet.isAuthenticated && (
-              <span
-                data-testid="mode-badge"
-                className="hidden items-center gap-1 rounded-full border border-positive/35 bg-positive/10 px-2.5 py-1 text-xs font-medium text-positive sm:inline-flex"
-              >
-                Live Wallet
-              </span>
-            )}
+            <span
+              data-testid="mode-badge"
+              className="instrument-tag hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-ink sm:inline-flex"
+            >
+              <StatusRing tone={wallet.isAuthenticated ? "positive" : "gilt"} />
+              <span>{wallet.isAuthenticated ? "Live Wallet" : "Demo Mode"}</span>
+            </span>
           </div>
 
           {/* Right: Desktop Controls */}
@@ -140,14 +138,25 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
               )}
             </button>
 
-            <Link
-              href="/bounties/new"
-              data-testid="new-bounty-cta"
-              className="cta-pill inline-flex h-9 items-center gap-1.5 rounded-full bg-action-bg px-4 text-[0.84rem] font-semibold text-action-ink hover:bg-action-hover"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>New Bounty</span>
-            </Link>
+            {isNewBountyPage ? (
+              <span
+                data-testid="new-bounty-cta"
+                aria-current="page"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface-raised px-4 text-[0.84rem] font-medium text-ink-muted"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>New Bounty</span>
+              </span>
+            ) : (
+              <Link
+                href="/bounties/new"
+                data-testid="new-bounty-cta"
+                className="cta-pill inline-flex h-9 items-center gap-1.5 rounded-full bg-action-bg px-4 text-[0.84rem] font-semibold text-action-ink hover:bg-action-hover"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>New Bounty</span>
+              </Link>
+            )}
           </div>
 
           {/* Right: Mobile Controls (>= 44x44 touch targets) */}
@@ -198,12 +207,15 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
             </div>
 
             <div className="mt-4 flex flex-col gap-3">
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-brand-gilt/40 bg-brand-gilt-glow px-3 py-1 text-xs font-medium text-brand-gilt">
-                {wallet.isAuthenticated
-                  ? "Live Cavos Wallet"
-                  : isSimulated
-                    ? "Demo Mode — No Wallet Required"
-                    : "Stellar Testnet"}
+              <span className="instrument-tag inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-ink">
+                <StatusRing tone={wallet.isAuthenticated ? "positive" : "gilt"} />
+                <span>
+                  {wallet.isAuthenticated
+                    ? "Live Cavos Wallet"
+                    : isSimulated
+                      ? "Demo Mode · No Wallet Required"
+                      : "Demo Mode · Stellar Testnet"}
+                </span>
               </span>
 
               <Link
@@ -216,6 +228,7 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
 
               <button
                 type="button"
+                data-testid="wallet-trigger-mobile"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   setDrawerOpen(true);
@@ -329,7 +342,7 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
                         <span className="font-medium text-ink">
                           {wallet.usdcBalance !== null
                             ? `${Number(wallet.usdcBalance).toFixed(2)} USDC`
-                            : "—"}
+                            : "--"}
                         </span>
                         <button
                           type="button"
@@ -361,9 +374,9 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
                     type="button"
                     disabled={Boolean(wallet.actionBusy)}
                     onClick={() => void handleTrustline()}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition-[background-color,border-color] duration-200 hover:bg-surface-hover disabled:opacity-60"
+                    className="instrument-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-medium text-ink disabled:opacity-60"
                   >
-                    <CheckCircle2 className="h-4 w-4 text-positive" strokeWidth={1.75} />
+                    <HashMatchIcon className="h-4 w-4 text-positive" />
                     <span>
                       {wallet.hasUsdcTrustline
                         ? "Re-verify Testnet USDC Trustline"
@@ -403,7 +416,7 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
                 <>
                   <div className="rounded-xl border border-line bg-surface-raised p-4">
                     <div className="flex items-center gap-2 text-xs font-medium text-ink">
-                      <ShieldCheck className="h-4 w-4 text-brand-gilt" strokeWidth={1.65} />
+                      <SealLockIcon className="h-4 w-4 text-brand-gilt" />
                       <span>No browser extension or seed phrase required</span>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
