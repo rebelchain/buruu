@@ -6,7 +6,7 @@
 
 **Buruu** splits one USDC bug bounty on Stellar Testnet into two automatic payouts: 20% for proving the bug with a failing test, and 80% for fixing it without touching that test. Maintainers sign in with GitHub via Cavos, fund one Trustless Work V1 Multi-Release escrow, and let GitHub Actions verify each milestone against the locked SHA-256 hash.
 
-[Live App](https://buruu.vercel.app) · [Demo Video (2m 44s)](https://youtu.be/FP5pWLugrkw) · [Live Bounty Proof](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) · [Demo Target Repo](https://github.com/rebelchain/buruu-demo-repo) · [Verify it yourself](#verify-it-yourself) · Track: Open / Builder Tools (Build Your Bridge)
+[Live App](https://buruu.vercel.app) · [Demo Video (2m 44s)](https://youtu.be/FP5pWLugrkw) · [Try it in a few minutes](#try-it-in-a-few-minutes) · [Live Bounty Proof](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) · [Demo Target Repo](https://github.com/rebelchain/buruu-demo-repo) · [Verify it yourself](#verify-it-yourself) · Track: Open / Builder Tools (Build Your Bridge)
 
 ![Buruu editorial settlement ledger](docs/cover.jpg)
 
@@ -62,7 +62,7 @@ Executed live on **2026-12-15** via Cavos UI (`https://buruu.vercel.app`), Turso
 | **PR #2 (`stage:fix-bug`, Tampered test)** | **`422 TEST_HASH_MISMATCH`** (`0` payout) | Blocked off-chain before signing                                                                                                      |
 | **PR #3 (`stage:fix-bug`, M2 80%)**        | `ACCEPTED` · `4.00 USDC` gross released   | [`baf52c49...4eac2197f`](https://stellar.expert/explorer/testnet/tx/baf52c49cf0572e7917ecd3edefb925d410498a48b496bb029e6fe54eac2197f) |
 
-## Try it in 60 seconds
+## Try it in a few minutes
 
 1. **Inspect the public showcase (no login).** Open [buruu.vercel.app/bounties/demo-showcase](https://buruu.vercel.app/bounties/demo-showcase) to inspect a verified Stellar Testnet dual-payout escrow (`CCYCJRG2...JVW2UJ`), follow the live Stellar Expert links, and click `Simulate Tampered Hash (422)` in the isolated client sandbox.
 2. **Inspect the live GitHub Actions run.** Open [buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7) to inspect the completed end-to-end bounty from `rebelchain/buruu-demo-repo` with live Trustless Work V1 indexer state and the full CI delivery log from PR #1 through PR #3.
