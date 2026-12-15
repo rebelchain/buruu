@@ -1,291 +1,190 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getDb } from "@/lib/db/client";
-import { listBounties, type BountyRecord, type BountyStatus } from "@/lib/db/bounties";
 import { getDemoShowcasePayload } from "@/lib/demo-seed";
-import { AppHeader } from "@/components/app-header";
-import { SplitBar } from "@/components/split-bar";
-import { SealLockIcon, StatusRing } from "@/components/icons";
 import { formatUsdc, truncateMiddle } from "@/lib/format";
+import { LandingNavbar } from "@/components/landing-navbar";
+import { AppFooter } from "@/components/app-footer";
+import { SplitBar } from "@/components/split-bar";
+import { HowItWorksInteractive } from "@/components/how-it-works-interactive";
+import { LandingFaq } from "@/components/landing-faq";
+import { SealLockIcon, StatusRing } from "@/components/icons";
+import {
+  CavosLogo,
+  GitHubLogo,
+  StellarLogo,
+  TrustlessWorkLogo,
+} from "@/components/sponsor-icons";
 
-export const dynamic = "force-dynamic";
-
-function statusPill(status: BountyStatus): {
-  label: string;
-  dot: "positive" | "gilt" | "violet" | "neutral";
-} {
-  switch (status) {
-    case "COMPLETED":
-      return { label: "Completed", dot: "positive" };
-    case "M1_PAID":
-      return { label: "M1 Paid", dot: "gilt" };
-    case "FUNDED":
-      return { label: "Funded", dot: "violet" };
-    case "DEPLOYED_UNFUNDED":
-      return { label: "Unfunded", dot: "neutral" };
-    case "DRAFT":
-    default:
-      return { label: "Draft", dot: "neutral" };
-  }
-}
-
-export default async function HomePage() {
-  let dbBounties: BountyRecord[] = [];
-  try {
-    const db = await getDb();
-    dbBounties = await listBounties(db);
-  } catch {
-    dbBounties = [];
-  }
-
-  const demoShowcase = getDemoShowcasePayload().bounty;
-  const liveShowcase = dbBounties.find((b) => b.is_demo_showcase === 1) ?? null;
-  const showcase = liveShowcase ?? demoShowcase;
-  const showcaseIsSimulated = liveShowcase === null;
-
-  const ledgerRows: Array<{ bounty: BountyRecord; simulated: boolean }> =
-    dbBounties.length > 0
-      ? dbBounties.map((b) => ({ bounty: b, simulated: false }))
-      : [{ bounty: demoShowcase, simulated: true }];
-
-  const showcaseTotal = formatUsdc(showcase.total_usdc);
-  const showcaseMilestonesSummary =
-    showcase.m1_step === "RELEASED" && showcase.m2_step === "RELEASED"
-      ? "2/2 milestones settled"
-      : showcase.m1_step === "RELEASED"
-        ? "M1 settled · M2 pending"
-        : "Awaiting CI proof";
+export default function LandingPage() {
+  const { bounty } = getDemoShowcasePayload();
+  const totalFormatted = formatUsdc(bounty.total_usdc);
 
   return (
-    <div className="min-h-screen text-ink">
-      <AppHeader isSimulated={showcaseIsSimulated} />
+    <div className="flex min-h-screen flex-col text-ink">
+      <LandingNavbar />
 
-      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
-        {/* Compact Workspace Heading */}
-        <section className="mb-4 sm:mb-6">
-          <div className="max-w-2xl space-y-1.5">
-            <h1 className="text-[1.35rem] font-normal leading-[1.28] tracking-[-0.025em] text-ink sm:text-[1.5rem]">
-              CI-verified dual-payout bug bounties
-            </h1>
-            <p className="text-[0.875rem] leading-[1.55] text-ink-muted sm:text-[0.9rem] sm:leading-[1.6]">
-              Lock a failing reproduction test SHA-256 for 20% USDC, then release 80% USDC once the identical test passes on Stellar Testnet.
-            </p>
-          </div>
-        </section>
-
-        {/* Pinned Editorial Showcase Card */}
-        <section
-          aria-labelledby="showcase-heading"
-          data-testid="showcase-card"
-          className="gilt-highlight mb-8 rounded-[18px] p-4 sm:p-7"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-ink">
-                <SealLockIcon className="h-3.5 w-3.5 text-brand-gilt" />
-                <span>Pinned Showcase</span>
-              </span>
-              <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-ink-muted">
-                <StatusRing tone={showcaseIsSimulated ? "gilt" : "positive"} />
-                <span>
-                  {showcaseIsSimulated
-                    ? "Demo Mode · Simulated"
-                    : "Live Stellar Testnet Record"}
-                </span>
-              </span>
-            </div>
-
-            <span className="font-mono text-xs text-ink-subtle tabular-nums">
-              {showcase.repo_slug}#{showcase.issue_number}
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-4 py-8 sm:space-y-14 sm:px-6 sm:py-12">
+        {/* Compact Product-First Hero (Asymmetric 2-Column Split) */}
+        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10">
+          <div className="space-y-5">
+            <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-ink-muted">
+              <SealLockIcon className="h-3.5 w-3.5 text-brand-gilt" />
+              <span>Deterministic CI Escrow · Stellar Testnet</span>
             </span>
-          </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(280px,1fr)] lg:items-end lg:gap-7">
-            <div className="min-w-0 space-y-3 sm:space-y-4">
-              <div className="space-y-1.5">
-                <h2
-                  id="showcase-heading"
-                  className="text-[1.1rem] font-medium leading-[1.3] tracking-[-0.015em] text-ink sm:text-[1.25rem]"
-                >
-                  {showcase.title}
-                </h2>
-                <p className="line-clamp-3 text-[0.875rem] leading-[1.55] text-ink-muted sm:line-clamp-none sm:text-[0.9rem] sm:leading-[1.6]">
-                  {showcase.description}
-                </p>
-              </div>
-
-              {/* Clean Hairline Proof Telemetry Row (zero badge pileup) */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs">
-                <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-ink">
-                  <SealLockIcon className="h-3.5 w-3.5 shrink-0 text-brand-gilt" />
-                  <span className="truncate">
-                    sha256:{" "}
-                    {showcase.locked_test_sha256
-                      ? truncateMiddle(showcase.locked_test_sha256, 10, 8)
-                      : "Pending"}
-                  </span>
-                </span>
-
-                <span className="inline-flex items-center gap-1.5 font-medium text-ink-muted">
-                  <StatusRing tone="positive" />
-                  <span>{showcaseMilestonesSummary}</span>
-                </span>
-              </div>
+            <div className="space-y-3">
+              <h1 className="text-[1.85rem] font-normal leading-[1.18] tracking-[-0.03em] text-ink sm:text-[2.45rem]">
+                Bug bounties settled by{" "}
+                <span className="kpi-metallic font-normal">SHA-256 CI proofs</span>.
+              </h1>
+              <p className="max-w-xl text-[0.95rem] leading-[1.6] text-ink-muted">
+                Pay 20% USDC to the contributor who locks a failing reproduction test, then release 80% USDC only when the byte-identical test passes on Stellar Testnet.
+              </p>
             </div>
 
-            {/* Right: Hairline-Separated Display Figure + Split Bar + Primary CTA */}
-            <div className="min-w-0 space-y-3 border-t border-line pt-4 sm:space-y-4 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
-                <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
-                  <span
-                    className="kpi-metallic text-[clamp(1.75rem,3.2vw,2.35rem)] font-light leading-[1.12] tracking-[-0.03em]"
-                    title={showcaseTotal.isCompact ? showcaseTotal.full : undefined}
-                  >
-                    {showcaseTotal.display}
-                  </span>
-                  <span className="text-sm text-ink-muted">USDC</span>
-                </div>
-                <span className="text-[11px] font-medium text-ink-subtle">
-                  Trustless Work V1
-                </span>
-              </div>
-
-              <SplitBar
-                totalUsdc={showcase.total_usdc}
-                proverPct={showcase.prover_split_pct}
-                fixerPct={showcase.fixer_split_pct}
-              />
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/bounties/demo-showcase"
+                data-testid="hero-demo-cta"
+                className="cta-pill inline-flex min-h-[44px] items-center gap-2 rounded-full bg-action-bg px-5 text-sm font-semibold text-action-ink hover:bg-action-hover"
+              >
+                <span>Try Demo Proof</span>
+                <ArrowRight className="cta-arrow h-4 w-4" strokeWidth={1.85} />
+              </Link>
 
               <Link
-                href={`/bounties/${showcase.id}`}
-                data-testid="inspect-showcase-btn"
-                className="cta-pill inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-action-bg px-5 text-sm font-semibold text-action-ink hover:bg-action-hover"
+                href="/bounties"
+                data-testid="hero-open-app-cta"
+                className="instrument-btn inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-medium text-ink"
               >
-                <span>Inspect Proof</span>
-                <ArrowRight className="cta-arrow h-4 w-4" strokeWidth={1.75} />
+                <span>Open App</span>
+                <ArrowRight className="h-4 w-4 text-ink-muted" strokeWidth={1.65} />
               </Link>
+            </div>
+
+            <p className="text-xs text-ink-subtle">
+              Zero wallet extension or seed phrase required to inspect the live Demo Mode ledger.
+            </p>
+          </div>
+
+          {/* Right: Real Product UI Fragment (Live Demo Preview) */}
+          <div
+            data-testid="hero-product-preview"
+            className="gilt-highlight rounded-[18px] p-5 sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-ink">
+                <StatusRing tone="gilt" />
+                <span>Demo Mode · Simulated</span>
+              </span>
+              <span className="font-mono text-xs text-ink-subtle tabular-nums">
+                {bounty.repo_slug}#{bounty.issue_number}
+              </span>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
+              <div className="flex items-baseline gap-1.5">
+                <span className="kpi-metallic text-[clamp(1.85rem,3vw,2.35rem)] font-light leading-[1.12] tracking-[-0.03em]">
+                  {totalFormatted.display}
+                </span>
+                <span className="text-sm text-ink-muted">USDC</span>
+              </div>
+              <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium text-ink">
+                <StatusRing tone="positive" />
+                <span>2/2 Settled</span>
+              </span>
+            </div>
+
+            <div className="mt-3.5">
+              <SplitBar
+                totalUsdc={bounty.total_usdc}
+                proverPct={bounty.prover_split_pct}
+                fixerPct={bounty.fixer_split_pct}
+              />
+            </div>
+
+            <div className="mt-4 space-y-2 border-t border-line pt-3.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                  <SealLockIcon className="h-3.5 w-3.5 text-brand-gilt" />
+                  <span>Locked SHA-256</span>
+                </span>
+                <code className="font-mono text-ink tabular-nums">
+                  {truncateMiddle(bounty.locked_test_sha256 ?? "", 8, 6)}
+                </code>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">Anti-Tamper Guardrail</span>
+                <span className="font-mono text-negative">422 TEST_HASH_MISMATCH</span>
+              </div>
+            </div>
+
+            <Link
+              href="/bounties/demo-showcase"
+              className="instrument-btn mt-4 flex min-h-[44px] w-full items-center justify-between rounded-full px-4 text-xs font-medium text-ink"
+            >
+              <span>Inspect full 3-node proof &amp; tamper sandbox</span>
+              <ArrowRight className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.75} />
+            </Link>
+          </div>
+        </section>
+
+        {/* Compact Official Sponsor Protocol Strip */}
+        <section
+          aria-label="Core protocol stack"
+          className="border-y border-line-subtle py-5"
+        >
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="flex items-center gap-3">
+              <div className="instrument-tag flex h-9 w-9 shrink-0 items-center justify-center rounded-lg p-1.5">
+                <TrustlessWorkLogo className="h-5 w-auto" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-ink">Trustless Work V1</p>
+                <p className="truncate text-[11px] text-ink-subtle">Multi-Release Escrow</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="instrument-tag flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink">
+                <CavosLogo className="h-4 w-auto" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-ink">Cavos @cavos/kit</p>
+                <p className="truncate text-[11px] text-ink-subtle">Seedless GitHub Wallets</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="instrument-tag flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink">
+                <GitHubLogo className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-ink">GitHub Actions</p>
+                <p className="truncate text-[11px] text-ink-subtle">HMAC + SHA-256 Attestor</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="instrument-tag flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink">
+                <StellarLogo className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-ink">Stellar Testnet</p>
+                <p className="truncate text-[11px] text-ink-subtle">Classic USDC Settlement</p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Clean Ledger Table */}
-        <section aria-labelledby="ledger-heading" data-testid="bounty-ledger-table">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2
-              id="ledger-heading"
-              className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink"
-            >
-              Escrow Ledger
-            </h2>
-            <span className="text-xs text-ink-subtle tabular-nums">
-              {ledgerRows.length} {ledgerRows.length === 1 ? "bounty" : "bounties"}
-            </span>
-          </div>
+        {/* Interactive Animated How It Works */}
+        <HowItWorksInteractive />
 
-          {/* Desktop 1px Hairline Table */}
-          <div className="surface-card hidden overflow-hidden rounded-[14px] md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-line bg-surface-elevated/80 text-[11px] font-medium uppercase tracking-[0.04em] text-ink-subtle">
-                  <th className="px-5 py-3">Bounty</th>
-                  <th className="px-4 py-3">Total Escrow</th>
-                  <th className="px-4 py-3">Split</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {ledgerRows.map(({ bounty, simulated }) => {
-                  const pill = statusPill(bounty.status);
-                  return (
-                    <tr
-                      key={bounty.id}
-                      className="transition-[background-color] duration-150 hover:bg-surface-hover/50"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs text-ink-muted tabular-nums">
-                              {bounty.repo_slug}#{bounty.issue_number}
-                            </span>
-                            {simulated && (
-                              <span className="instrument-tag inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-ink-muted">
-                                <StatusRing tone="gilt" className="h-2.5 w-2.5" />
-                                <span>Simulated</span>
-                              </span>
-                            )}
-                          </div>
-                          <p className="font-medium text-ink">{bounty.title}</p>
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 font-medium text-ink tabular-nums">
-                        <span title={formatUsdc(bounty.total_usdc).isCompact ? formatUsdc(bounty.total_usdc).full : undefined}>
-                          {formatUsdc(bounty.total_usdc).display} USDC
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-xs text-ink-muted tabular-nums">
-                        {bounty.prover_split_pct}% / {bounty.fixer_split_pct}%
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium text-ink">
-                          <StatusRing tone={pill.dot} />
-                          <span>{pill.label}</span>
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-right">
-                        <Link
-                          href={`/bounties/${bounty.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-ink hover:text-brand-gilt"
-                        >
-                          <span>Inspect</span>
-                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.65} />
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile Stacked Hairline Cards (390x844 safe) */}
-          <div className="space-y-3 md:hidden">
-            {ledgerRows.map(({ bounty }) => {
-              const pill = statusPill(bounty.status);
-              return (
-                <Link
-                  key={bounty.id}
-                  href={`/bounties/${bounty.id}`}
-                  className="surface-card block rounded-[14px] p-4 transition-[background-color] duration-150 hover:bg-surface-hover/40"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-ink-muted tabular-nums">
-                      {bounty.repo_slug}#{bounty.issue_number}
-                    </span>
-                    <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium text-ink">
-                      <StatusRing tone={pill.dot} />
-                      <span>{pill.label}</span>
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm font-medium text-ink">{bounty.title}</p>
-                  <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs tabular-nums">
-                    <span
-                      className="font-medium text-ink"
-                      title={formatUsdc(bounty.total_usdc).isCompact ? formatUsdc(bounty.total_usdc).full : undefined}
-                    >
-                      {formatUsdc(bounty.total_usdc).display} USDC ({bounty.prover_split_pct}/{bounty.fixer_split_pct})
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-medium text-ink-muted">
-                      <span>Inspect</span>
-                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.65} />
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+        {/* Compact Technical FAQ */}
+        <LandingFaq />
       </main>
+
+      <AppFooter />
     </div>
   );
 }
