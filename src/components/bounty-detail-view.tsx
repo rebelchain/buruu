@@ -4,23 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
-  Clock,
   Copy,
   FileCode2,
   GitCommitHorizontal,
   GitPullRequest,
   Loader2,
-  Lock,
   RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
   Terminal,
-  XCircle,
 } from "lucide-react";
 import type { BountyStatus, MilestoneStep, WebhookDeliveryRecord } from "@/lib/db/bounties";
 import type { EscrowSyncStatus } from "@/lib/bounties/service";
@@ -34,6 +27,14 @@ import { AppHeader } from "@/components/app-header";
 import { CopyChip, truncateMiddle } from "@/components/copy-chip";
 import { SplitBar } from "@/components/split-bar";
 import { useBuruuWallet } from "@/components/wallet-provider";
+import {
+  HashDiffIcon,
+  HashMatchIcon,
+  PipelineConnectorSvg,
+  SealLockIcon,
+  StatusRing,
+} from "@/components/icons";
+import { formatUsdc } from "@/lib/format";
 
 function formatUtcTimestamp(iso: string): string {
   const date = new Date(iso);
@@ -43,35 +44,20 @@ function formatUtcTimestamp(iso: string): string {
 
 function statusMeta(status: BountyStatus): {
   label: string;
-  tone: string;
+  dot: "positive" | "gilt" | "violet" | "neutral";
 } {
   switch (status) {
     case "COMPLETED":
-      return {
-        label: "Completed",
-        tone: "border-positive/30 bg-positive/10 text-positive",
-      };
+      return { label: "Completed", dot: "positive" };
     case "M1_PAID":
-      return {
-        label: "M1 Paid · Awaiting Fix",
-        tone: "border-brand-gilt/40 bg-brand-gilt-glow text-brand-gilt",
-      };
+      return { label: "M1 Paid · Awaiting Fix", dot: "gilt" };
     case "FUNDED":
-      return {
-        label: "Funded · Awaiting Proof",
-        tone: "border-route-violet/40 bg-route-violet/10 text-route-violet",
-      };
+      return { label: "Funded · Awaiting Proof", dot: "violet" };
     case "DEPLOYED_UNFUNDED":
-      return {
-        label: "Deployed · Unfunded",
-        tone: "border-line bg-surface-raised text-ink-muted",
-      };
+      return { label: "Deployed · Unfunded", dot: "neutral" };
     case "DRAFT":
     default:
-      return {
-        label: "Draft",
-        tone: "border-line bg-surface-raised text-ink-muted",
-      };
+      return { label: "Draft", dot: "neutral" };
   }
 }
 
@@ -133,6 +119,9 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
   const { bounty, deliveries, escrowSyncStatus, cachedAt, isSimulated } = data;
   const proverAmount = (bounty.total_usdc * bounty.prover_split_pct) / 100;
   const fixerAmount = (bounty.total_usdc * bounty.fixer_split_pct) / 100;
+  const totalFormatted = formatUsdc(bounty.total_usdc);
+  const proverFormatted = formatUsdc(proverAmount);
+  const fixerFormatted = formatUsdc(fixerAmount);
   const badge = statusMeta(bounty.status);
 
   const refreshEscrow = useCallback(async () => {
@@ -339,7 +328,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
   const hasLockedHash = Boolean(bounty.locked_test_sha256);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen text-ink">
       <AppHeader isSimulated={isSimulated} />
 
       <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-5">
@@ -349,41 +338,31 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
               <Link
                 href="/"
-                className="inline-flex min-h-[32px] items-center gap-1.5 font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
+                className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
               >
                 <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
                 <span>All Bounties</span>
               </Link>
               <span className="text-line" aria-hidden="true">/</span>
               <span className="font-mono text-ink-muted tabular-nums">
-                {bounty.repo_slug} #{bounty.issue_number}
+                {bounty.repo_slug}#{bounty.issue_number}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${badge.tone}`}
-              >
-                {bounty.status === "COMPLETED" ? (
-                  <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                ) : (
-                  <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
-                )}
+              <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-ink">
+                <StatusRing tone={badge.dot} />
                 <span>{badge.label}</span>
               </span>
 
               <span
                 data-testid="record-source-badge"
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                  isSimulated
-                    ? "border-brand-gilt/40 bg-brand-gilt-glow text-brand-gilt"
-                    : "border-positive/30 bg-positive/10 text-positive"
-                }`}
+                className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-ink-muted"
               >
-                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <StatusRing tone={isSimulated ? "gilt" : "positive"} />
                 <span>
                   {isSimulated
-                    ? "Demo Mode — Simulated"
+                    ? "Demo Mode · Simulated"
                     : "Live Stellar Testnet Record"}
                 </span>
               </span>
@@ -391,7 +370,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
           </div>
 
           <div className="space-y-1">
-            <h1 className="text-[1.35rem] font-light leading-[1.28] tracking-[-0.025em] text-ink sm:text-[1.5rem]">
+            <h1 className="text-[1.35rem] font-normal leading-[1.28] tracking-[-0.025em] text-ink sm:text-[1.5rem]">
               {bounty.title}
             </h1>
             <p className="max-w-3xl text-[0.875rem] leading-[1.55] text-ink-muted">
@@ -408,23 +387,23 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
             <section
               aria-labelledby="pipeline-heading"
               data-testid="milestone-pipeline"
-              className="rounded-xl border border-line bg-surface p-5"
+              className="surface-card rounded-[14px] p-5"
             >
-              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                <div>
+              <div className="mb-4 space-y-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2
                     id="pipeline-heading"
                     className="text-[1.075rem] font-medium tracking-[-0.015em] text-ink"
                   >
                     Deterministic Dual-Milestone Proof
                   </h2>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    Milestone 1 locks the failing test SHA-256; Milestone 2 pays only if the identical file passes.
-                  </p>
+                  <span className="text-xs text-ink-subtle">
+                    Trustless Work V1 Multi-Release
+                  </span>
                 </div>
-                <span className="text-xs text-ink-subtle">
-                  Trustless Work V1 Multi-Release
-                </span>
+                <p className="text-xs text-ink-muted">
+                  Milestone 1 locks the failing test SHA-256; Milestone 2 pays only if the identical file passes.
+                </p>
               </div>
 
               {/* 3 Nodes + Directional Connectors */}
@@ -442,27 +421,21 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                       <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-brand-gilt">
                         Milestone 1 · {bounty.prover_split_pct}%
                       </span>
-                      {m1Released ? (
-                        <CheckCircle2
-                          className="h-4 w-4 shrink-0 text-positive"
-                          strokeWidth={1.75}
-                          aria-label="Milestone 1 released"
-                        />
-                      ) : (
-                        <Clock
-                          className="h-4 w-4 shrink-0 text-ink-subtle"
-                          strokeWidth={1.65}
-                          aria-label="Milestone 1 pending"
-                        />
-                      )}
+                      <StatusRing
+                        tone={m1Released ? "positive" : "neutral"}
+                        className="h-3.5 w-3.5"
+                      />
                     </div>
 
                     <div>
                       <h3 className="text-[0.98rem] font-medium tracking-[-0.01em] text-ink">
                         Bug Prover
                       </h3>
-                      <p className="mt-0.5 text-sm font-medium text-ink tabular-nums">
-                        {proverAmount.toFixed(2)} USDC
+                      <p
+                        className="mt-0.5 text-sm font-medium text-ink tabular-nums"
+                        title={proverFormatted.isCompact ? proverFormatted.full : undefined}
+                      >
+                        {proverFormatted.display} USDC
                       </p>
                     </div>
 
@@ -504,24 +477,21 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                 </div>
 
                 {/* Connector 1 */}
-                <div className="flex items-center justify-center py-0.5 text-route-violet md:py-0">
-                  <ArrowDown className="h-4 w-4 md:hidden" strokeWidth={1.75} />
-                  <ArrowRight className="hidden h-4 w-4 md:block" strokeWidth={1.75} />
-                </div>
+                <PipelineConnectorSvg />
 
                 {/* Center Gate: SHA-256 Lock Gate (same --surface, gilt border + subtle halo, zero duplicate hash) */}
                 <div
                   data-testid="sha256-lock-gate"
                   className={`flex flex-col justify-between rounded-xl border p-4 transition-colors duration-200 ${
                     hasLockedHash
-                      ? "gilt-highlight bg-surface"
+                      ? "gilt-highlight"
                       : "border-line bg-surface"
                   }`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.04em] text-brand-gilt">
-                        <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        <SealLockIcon className="h-3.5 w-3.5" />
                         <span>SHA-256 Gate</span>
                       </span>
                       <span className="text-[11px] font-medium text-brand-gilt">
@@ -529,9 +499,9 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-xs text-ink-muted">
-                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-ink-subtle" strokeWidth={1.65} />
-                      <code className="truncate font-mono text-ink" title={bounty.locked_test_path ?? ""}>
+                    <div className="flex items-start gap-1.5 text-xs text-ink-muted">
+                      <FileCode2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" strokeWidth={1.65} />
+                      <code className="break-all font-mono text-[11px] leading-snug text-ink">
                         {bounty.locked_test_path ?? "Awaiting M1 test path"}
                       </code>
                     </div>
@@ -550,7 +520,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                               type="button"
                               onClick={() => void handleCopyLockedSha()}
                               aria-label="Copy locked SHA-256 digest"
-                              className="inline-flex h-5 items-center gap-1 rounded px-1 text-ink-subtle transition-[background-color] duration-150 hover:bg-surface-hover hover:text-ink"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded px-1.5 text-ink-subtle transition-[background-color] duration-150 hover:bg-surface-hover hover:text-ink sm:h-6 sm:min-h-0 sm:min-w-0 sm:px-1"
                             >
                               {shaCopied ? (
                                 <>
@@ -577,10 +547,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                 </div>
 
                 {/* Connector 2 */}
-                <div className="flex items-center justify-center py-0.5 text-route-violet md:py-0">
-                  <ArrowDown className="h-4 w-4 md:hidden" strokeWidth={1.75} />
-                  <ArrowRight className="hidden h-4 w-4 md:block" strokeWidth={1.75} />
-                </div>
+                <PipelineConnectorSvg />
 
                 {/* Node 2: Milestone 2 (Bug Fixer 80%) */}
                 <div
@@ -595,27 +562,21 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                       <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-route-violet">
                         Milestone 2 · {bounty.fixer_split_pct}%
                       </span>
-                      {m2Released ? (
-                        <CheckCircle2
-                          className="h-4 w-4 shrink-0 text-positive"
-                          strokeWidth={1.75}
-                          aria-label="Milestone 2 released"
-                        />
-                      ) : (
-                        <Clock
-                          className="h-4 w-4 shrink-0 text-ink-subtle"
-                          strokeWidth={1.65}
-                          aria-label="Milestone 2 pending"
-                        />
-                      )}
+                      <StatusRing
+                        tone={m2Released ? "positive" : "neutral"}
+                        className="h-3.5 w-3.5"
+                      />
                     </div>
 
                     <div>
                       <h3 className="text-[0.98rem] font-medium tracking-[-0.01em] text-ink">
                         Bug Fixer
                       </h3>
-                      <p className="mt-0.5 text-sm font-medium text-ink tabular-nums">
-                        {fixerAmount.toFixed(2)} USDC
+                      <p
+                        className="mt-0.5 text-sm font-medium text-ink tabular-nums"
+                        title={fixerFormatted.isCompact ? fixerFormatted.full : undefined}
+                      >
+                        {fixerFormatted.display} USDC
                       </p>
                     </div>
 
@@ -663,7 +624,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
               <section
                 aria-labelledby="sandbox-heading"
                 data-testid="demo-tamper-sandbox"
-                className="rounded-xl border border-line bg-surface p-5"
+                className="surface-card rounded-[14px] p-5"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2
@@ -685,40 +646,50 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                     type="button"
                     data-testid="sim-tamper-btn"
                     onClick={handleSimulateTamper}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-negative/35 bg-negative/10 px-4 text-[0.82rem] font-medium text-negative transition-[background-color] duration-200 hover:bg-negative/15"
+                    className="instrument-btn inline-flex min-h-[44px] items-center gap-2 rounded-full pl-3.5 pr-2.5 text-[0.82rem] font-medium text-ink"
                   >
-                    <ShieldAlert className="h-4 w-4" strokeWidth={1.75} />
-                    <span>Simulate Tampered Hash (422)</span>
+                    <HashDiffIcon className="h-4 w-4 text-negative" />
+                    <span>Simulate Tampered Hash</span>
+                    <span className="rounded-full border border-line bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-medium text-negative tabular-nums">
+                      422
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     data-testid="sim-match-btn"
                     onClick={handleSimulateMatch}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-positive/35 bg-positive/10 px-4 text-[0.82rem] font-medium text-positive transition-[background-color] duration-200 hover:bg-positive/15"
+                    className="instrument-btn inline-flex min-h-[44px] items-center gap-2 rounded-full pl-3.5 pr-2.5 text-[0.82rem] font-medium text-ink"
                   >
-                    <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
-                    <span>Simulate Matching Fix (200)</span>
+                    <HashMatchIcon className="h-4 w-4 text-positive" />
+                    <span>Simulate Matching Fix</span>
+                    <span className="rounded-full border border-line bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-medium text-positive tabular-nums">
+                      200
+                    </span>
                   </button>
                 </div>
 
                 {sandboxNotice && (
                   <div
                     role="status"
-                    className={`mt-4 flex items-start gap-2.5 rounded-lg border p-3.5 text-xs ${
+                    className={`verdict-strip mt-4 flex items-start gap-3 rounded-lg border-l-[3px] p-3.5 text-xs ${
                       sandboxNotice.kind === "rejected"
-                        ? "border-negative/35 bg-negative/10 text-negative"
-                        : "border-positive/35 bg-positive/10 text-positive"
+                        ? "border-l-negative"
+                        : "border-l-positive"
                     }`}
                   >
                     {sandboxNotice.kind === "rejected" ? (
-                      <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      <HashDiffIcon className="mt-0.5 h-4 w-4 shrink-0 text-negative" />
                     ) : (
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      <HashMatchIcon className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
                     )}
-                    <div>
-                      <p className="font-medium">{sandboxNotice.title}</p>
-                      <p className="mt-0.5 text-ink-muted">{sandboxNotice.detail}</p>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-mono text-xs font-medium text-ink">
+                        {sandboxNotice.title}
+                      </p>
+                      <p className="leading-relaxed text-ink-muted">
+                        {sandboxNotice.detail}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -729,7 +700,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
             <section
               aria-labelledby="audit-heading"
               data-testid="ci-audit-log"
-              className="rounded-xl border border-line bg-surface p-5 sm:p-6"
+              className="surface-card rounded-[14px] p-5 sm:p-6"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -759,7 +730,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+                <div className="divide-y divide-line border-t border-line">
                   {deliveries.map((entry) => {
                     const isAccepted = entry.outcome === "ACCEPTED";
                     const hashMatchesLock =
@@ -769,26 +740,16 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                     return (
                       <article
                         key={entry.delivery_id}
-                        className="space-y-2.5 bg-surface p-4 transition-colors duration-150 hover:bg-surface-hover/40"
+                        className="space-y-2.5 py-4 transition-colors duration-150 last:pb-0"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                                isAccepted
-                                  ? "border-positive/35 bg-positive/10 text-positive"
-                                  : "border-negative/35 bg-negative/10 text-negative"
-                              }`}
-                            >
-                              {isAccepted ? (
-                                <CheckCircle2 className="h-3 w-3" strokeWidth={1.75} />
-                              ) : (
-                                <XCircle className="h-3 w-3" strokeWidth={1.75} />
-                              )}
+                            <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium text-ink">
+                              <StatusRing tone={isAccepted ? "positive" : "negative"} />
                               <span>{entry.outcome}</span>
                             </span>
 
-                            <span className="rounded-md bg-surface-raised px-2 py-0.5 font-mono text-[11px] font-medium text-ink">
+                            <span className="rounded-md bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-medium text-ink">
                               {entry.stage}
                             </span>
 
@@ -835,8 +796,8 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                         </div>
 
                         {entry.error_message && (
-                          <div className="flex items-start gap-2 rounded-md border border-negative/30 bg-negative/10 px-3 py-2 text-xs text-negative">
-                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                          <div className="verdict-strip flex items-start gap-2 rounded-md border-l-[3px] border-l-negative px-3 py-2 text-xs text-ink-muted">
+                            <HashDiffIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-negative" />
                             <span>{entry.error_message}</span>
                           </div>
                         )}
@@ -854,7 +815,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
             <section
               aria-labelledby="escrow-summary-heading"
               data-testid="escrow-summary"
-              className="rounded-xl border border-line bg-surface p-5"
+              className="surface-card rounded-[14px] p-5"
             >
               <div className="flex items-center justify-between gap-2">
                 <h2
@@ -868,9 +829,12 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                 </span>
               </div>
 
-              <div className="mt-1.5 flex items-baseline gap-2 tabular-nums">
-                <span className="text-[clamp(1.75rem,3vw,2.15rem)] font-light leading-[1.15] tracking-[-0.02em] text-ink">
-                  {bounty.total_usdc.toFixed(2)}
+              <div className="mt-1.5 flex min-w-0 flex-wrap items-baseline gap-2 tabular-nums">
+                <span
+                  className="kpi-metallic text-[clamp(1.75rem,3.2vw,2.25rem)] font-light leading-[1.12] tracking-[-0.03em]"
+                  title={totalFormatted.isCompact ? totalFormatted.full : undefined}
+                >
+                  {totalFormatted.display}
                 </span>
                 <span className="text-sm font-normal text-ink-muted">USDC</span>
               </div>
@@ -970,7 +934,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                   data-testid="refresh-escrow-btn"
                   onClick={() => void refreshEscrow()}
                   disabled={isRefreshing}
-                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border border-line bg-surface-raised px-4 text-xs font-medium text-ink transition-[background-color,border-color] duration-200 hover:bg-surface-hover disabled:opacity-60"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-line bg-surface-raised px-4 text-xs font-medium text-ink transition-[background-color,border-color] duration-200 hover:bg-surface-hover disabled:opacity-60"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
@@ -987,7 +951,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
             <section
               aria-labelledby="action-card-heading"
               data-testid="escrow-action-card"
-              className="rounded-xl border border-line bg-surface p-5"
+              className="surface-card rounded-[14px] p-5"
             >
               {bounty.status === "DRAFT" && (
                 <div className="space-y-4">
@@ -1160,7 +1124,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
               {bounty.status === "COMPLETED" && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-positive">
-                    <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+                    <HashMatchIcon className="h-4 w-4" />
                     <h2
                       id="action-card-heading"
                       className="text-[1.05rem] font-medium text-ink"
@@ -1169,7 +1133,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                     </h2>
                   </div>
                   <p className="text-xs leading-relaxed text-ink-muted">
-                    100% of escrowed USDC ({bounty.total_usdc.toFixed(2)} USDC) has been released deterministically to Bug Prover and Bug Fixer.
+                    100% of escrowed USDC ({totalFormatted.display} USDC) has been released deterministically to Bug Prover and Bug Fixer.
                   </p>
 
                   <div className="space-y-2 pt-1">

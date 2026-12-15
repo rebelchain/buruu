@@ -53,7 +53,7 @@ export default async function BountyDetailPage({
 
   if (!payload) {
     return (
-      <div className="min-h-screen bg-canvas text-ink">
+      <div className="min-h-screen text-ink">
         <AppHeader isSimulated />
         <main className="mx-auto flex max-w-2xl flex-col items-center px-4 py-20 text-center sm:px-6">
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-surface">
