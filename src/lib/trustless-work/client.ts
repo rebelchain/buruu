@@ -330,9 +330,9 @@ export class TrustlessWorkClient {
 
   async getEscrowByContractId(
     contractId: string,
-    signer?: string
+    _signer?: string
   ): Promise<Record<string, unknown> | null> {
-    const cacheKey = `${contractId}:${signer ?? ""}`;
+    const cacheKey = contractId;
     const cached = this.readCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.data as Record<string, unknown> | null;
@@ -341,9 +341,6 @@ export class TrustlessWorkClient {
     const params = new URLSearchParams();
     params.append("contractIds[]", contractId);
     params.append("validateOnChain", "true");
-    if (signer) {
-      params.append("signer", signer);
-    }
 
     const res = await this.request<Record<string, unknown>[]>(
       `/helper/get-escrow-by-contract-ids?${params.toString()}`,
