@@ -61,6 +61,17 @@ function statusMeta(status: BountyStatus): {
   }
 }
 
+function formatCompactUtc(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const month = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  const ss = String(d.getUTCSeconds()).padStart(2, "0");
+  return `${month} ${day} · ${hh}:${mm}:${ss} UTC`;
+}
+
 function stepLabel(step: MilestoneStep): string {
   switch (step) {
     case "RELEASED":
@@ -101,8 +112,9 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
     kind: "rejected" | "accepted";
     title: string;
     detail: string;
+    lockedSha256: string;
+    submittedSha256: string;
   } | null>(null);
-  const [simCounter, setSimCounter] = useState(7);
   const [shaCopied, setShaCopied] = useState(false);
 
   async function handleCopyLockedSha() {
@@ -184,58 +196,26 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
   }, [bounty.status, isSimulated, refreshEscrow]);
 
   function handleSimulateTamper() {
-    const prNum = simCounter;
-    setSimCounter((n) => n + 1);
-    const simulatedRow: WebhookDeliveryRecord = {
-      delivery_id: `sim-tamper-${prNum}`,
-      bounty_id: bounty.id,
-      stage: "FIX_BUG",
-      pr_number: prNum,
-      commit_sha: `bad${prNum}9f1`,
-      test_file_path: bounty.locked_test_path ?? "tests/pricing.repro.test.ts",
-      test_sha256: DEMO_TAMPERED_SHA256,
-      test_result: "PASS",
-      outcome: "REJECTED",
-      error_message:
-        "422 TEST_HASH_MISMATCH: Test file SHA-256 differs from locked Milestone 1 hash. Milestone 2 release blocked.",
-      created_at: new Date().toISOString(),
-    };
-    setData((prev) => ({
-      ...prev,
-      deliveries: [...prev.deliveries, simulatedRow],
-    }));
+    const lockedHash = bounty.locked_test_sha256 ?? DEMO_LOCKED_SHA256;
     setSandboxNotice({
       kind: "rejected",
       title: "Simulated Verdict: 422 TEST_HASH_MISMATCH",
-      detail: `PR #${prNum} passed CI by editing the reproduction test. CI Attestor rejected payout because SHA-256 did not match the locked Milestone 1 hash.`,
+      detail:
+        "Submitted FIX_BUG webhook passed CI by editing the reproduction test. CI Attestor rejected payout because SHA-256 did not match the locked Milestone 1 hash.",
+      lockedSha256: lockedHash,
+      submittedSha256: DEMO_TAMPERED_SHA256,
     });
   }
 
   function handleSimulateMatch() {
-    const prNum = simCounter;
-    setSimCounter((n) => n + 1);
     const lockedHash = bounty.locked_test_sha256 ?? DEMO_LOCKED_SHA256;
-    const simulatedRow: WebhookDeliveryRecord = {
-      delivery_id: `sim-match-${prNum}`,
-      bounty_id: bounty.id,
-      stage: "FIX_BUG",
-      pr_number: prNum,
-      commit_sha: `ok${prNum}4c8a`,
-      test_file_path: bounty.locked_test_path ?? "tests/pricing.repro.test.ts",
-      test_sha256: lockedHash,
-      test_result: "PASS",
-      outcome: "ACCEPTED",
-      error_message: null,
-      created_at: new Date().toISOString(),
-    };
-    setData((prev) => ({
-      ...prev,
-      deliveries: [...prev.deliveries, simulatedRow],
-    }));
     setSandboxNotice({
       kind: "accepted",
       title: "Simulated Verdict: 200 SHA-256 Match Verified",
-      detail: `PR #${prNum} passed CI with byte-for-byte identical test SHA-256. Eligible for deterministic Milestone 2 (80% USDC) release.`,
+      detail:
+        "Submitted FIX_BUG webhook passed CI with a byte-for-byte identical test SHA-256. Eligible for deterministic Milestone 2 (80% USDC) release.",
+      lockedSha256: lockedHash,
+      submittedSha256: lockedHash,
     });
   }
 
@@ -638,7 +618,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  Submit a simulated <code className="font-mono text-ink">FIX_BUG</code> webhook to observe how the CI Attestor rejects edited test files.
+                  Run a local <code className="font-mono text-ink">FIX_BUG</code> check without mutating the verified audit log below.
                 </p>
 
                 <div className="mt-3.5 flex flex-wrap gap-2.5">
@@ -683,13 +663,39 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                     ) : (
                       <HashMatchIcon className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
                     )}
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="font-mono text-xs font-medium text-ink">
-                        {sandboxNotice.title}
-                      </p>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-mono text-xs font-medium text-ink">
+                          {sandboxNotice.title}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSandboxNotice(null)}
+                          className="text-[11px] font-medium text-ink-subtle transition-colors hover:text-ink"
+                        >
+                          Reset
+                        </button>
+                      </div>
                       <p className="leading-relaxed text-ink-muted">
                         {sandboxNotice.detail}
                       </p>
+                      <div className="grid grid-cols-1 gap-1.5 rounded-md bg-surface-raised px-3 py-2 font-mono text-[11px] sm:grid-cols-2">
+                        <span className="truncate text-ink-muted" title={sandboxNotice.lockedSha256}>
+                          Locked M1: <span className="text-ink">{truncateMiddle(sandboxNotice.lockedSha256, 10, 8)}</span>
+                        </span>
+                        <span className="truncate text-ink-muted" title={sandboxNotice.submittedSha256}>
+                          Submitted:{" "}
+                          <span
+                            className={
+                              sandboxNotice.kind === "rejected"
+                                ? "text-negative"
+                                : "text-positive"
+                            }
+                          >
+                            {truncateMiddle(sandboxNotice.submittedSha256, 10, 8)}
+                          </span>
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -714,7 +720,13 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                     Every HMAC-signed webhook delivery recorded against <code className="font-mono text-ink">webhook_deliveries</code>.
                   </p>
                 </div>
-                <span className="text-xs text-ink-subtle tabular-nums">
+                <span
+                  className="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums"
+                  style={{
+                    backgroundColor: "var(--matte-neutral-bg)",
+                    color: "var(--matte-neutral-ink)",
+                  }}
+                >
                   {deliveries.length} {deliveries.length === 1 ? "delivery" : "deliveries"}
                 </span>
               </div>
@@ -733,9 +745,43 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                 <div className="divide-y divide-line border-t border-line">
                   {deliveries.map((entry) => {
                     const isAccepted = entry.outcome === "ACCEPTED";
+                    const isUpstreamFail = entry.outcome === "FAILED_UPSTREAM";
+                    const isProveStage = entry.stage === "PROVE_BUG";
                     const hashMatchesLock =
                       bounty.locked_test_sha256 !== null &&
                       entry.test_sha256 === bounty.locked_test_sha256;
+
+                    const verdictStyle = isAccepted
+                      ? {
+                          backgroundColor: "var(--matte-positive-bg)",
+                          color: "var(--matte-positive-ink)",
+                        }
+                      : isUpstreamFail
+                        ? {
+                            backgroundColor: "var(--matte-gilt-bg)",
+                            color: "var(--matte-gilt-ink)",
+                          }
+                        : {
+                            backgroundColor: "var(--matte-negative-bg)",
+                            color: "var(--matte-negative-ink)",
+                          };
+
+                    const stageStyle = isProveStage
+                      ? {
+                          backgroundColor: "var(--matte-gilt-bg)",
+                          color: "var(--matte-gilt-ink)",
+                        }
+                      : {
+                          backgroundColor: "var(--matte-violet-bg)",
+                          color: "var(--matte-violet-ink)",
+                        };
+
+                    const ciResultToneClass =
+                      entry.test_result === "PASS"
+                        ? "text-positive"
+                        : isProveStage
+                          ? "text-brand-gilt"
+                          : "text-negative";
 
                     return (
                       <article
@@ -744,35 +790,53 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="instrument-tag inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium text-ink">
-                              <StatusRing tone={isAccepted ? "positive" : "negative"} />
-                              <span>{entry.outcome}</span>
+                            <span
+                              style={verdictStyle}
+                              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.02em]"
+                            >
+                              {entry.outcome}
                             </span>
 
-                            <span className="rounded-md bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-medium text-ink">
+                            <span
+                              style={stageStyle}
+                              className="inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium"
+                            >
                               {entry.stage}
                             </span>
 
-                            <span className="rounded-md border border-line px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                              CI: {entry.test_result}
+                            <span className="inline-flex items-center gap-1 pl-0.5 font-mono text-[11px] text-ink-subtle">
+                              <span>CI</span>
+                              <span className={`font-medium ${ciResultToneClass}`}>
+                                {entry.test_result}
+                              </span>
                             </span>
                           </div>
 
-                          <time className="text-[11px] text-ink-subtle tabular-nums">
-                            {formatUtcTimestamp(entry.created_at)}
+                          <time
+                            dateTime={entry.created_at}
+                            title={formatUtcTimestamp(entry.created_at)}
+                            className="font-mono text-[11px] text-ink-subtle tabular-nums"
+                          >
+                            {formatCompactUtc(entry.created_at)}
                           </time>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-muted">
-                          <span className="inline-flex items-center gap-1 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-muted">
+                          <span className="inline-flex items-center gap-1 font-medium text-ink tabular-nums">
                             <GitPullRequest className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.65} />
                             PR #{entry.pr_number}
                           </span>
-                          <span className="inline-flex items-center gap-1 font-mono">
-                            <GitCommitHorizontal className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.65} />
+                          <span
+                            style={{
+                              backgroundColor: "var(--matte-neutral-bg)",
+                              color: "var(--matte-neutral-ink)",
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px]"
+                          >
+                            <GitCommitHorizontal className="h-3 w-3 opacity-70" strokeWidth={1.65} />
                             {entry.commit_sha.slice(0, 7)}
                           </span>
-                          <span className="inline-flex items-center gap-1 font-mono text-ink">
+                          <span className="inline-flex items-center gap-1 font-mono text-ink-muted">
                             <FileCode2 className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.65} />
                             {entry.test_file_path}
                           </span>
