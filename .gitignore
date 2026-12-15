@@ -63,3 +63,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*

@@ -1,5 +1,15 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+import { ThemeProvider } from "@/components/theme-provider";
+import { BuruuWalletProvider } from "@/components/wallet-provider";
+
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
+  variable: "--font-inter",
+  weight: "300 600",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Buruu | CI-Verified Dual-Payout Bug Bounties on Stellar",
@@ -7,15 +17,37 @@ export const metadata: Metadata = {
     "Trustless Work V1 Multi-Release Escrow + Cavos seedless wallets + GitHub Actions SHA-256 CI attestation on Stellar Testnet.",
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var stored = localStorage.getItem('buruu-theme');
+    var theme = stored === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+  } catch (e) {
+    document.documentElement.dataset.theme = 'light';
+  }
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-neutral-950 text-neutral-100 antialiased">
-        {children}
+    <html lang="en" data-theme="light" className={inter.variable} suppressHydrationWarning>
+      <body
+        className="min-h-screen bg-canvas text-ink antialiased selection:bg-brand-gilt-glow selection:text-ink"
+        suppressHydrationWarning
+      >
+        <script
+          id="buruu-theme-init"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: themeInitScript }}
+        />
+        <ThemeProvider>
+          <BuruuWalletProvider>{children}</BuruuWalletProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

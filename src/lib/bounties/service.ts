@@ -6,6 +6,7 @@ import { explorerContractUrl, explorerTxUrl } from "@/lib/constants";
 import {
   createBounty,
   getBountyById,
+  listDeliveriesByBountyId,
   markBountyDeployed,
   markBountyFunded,
   type BountyRecord,
@@ -116,6 +117,8 @@ export async function createBountyService(params: {
   return { status: 201, body: { ok: true, bounty } };
 }
 
+export type EscrowSyncStatus = "live" | "unavailable" | "not_deployed";
+
 export async function getBountyWithEscrowService(params: {
   id: string;
   db: Client;
@@ -129,15 +132,25 @@ export async function getBountyWithEscrowService(params: {
     };
   }
 
+  const deliveries = await listDeliveriesByBountyId(params.db, bounty.id);
+
   let escrowState: Record<string, unknown> | null = null;
-  if (bounty.contract_id && params.twClient) {
-    try {
-      escrowState = await params.twClient.getEscrowByContractId(
-        bounty.contract_id,
-        bounty.maintainer_address
-      );
-    } catch {
-      escrowState = null;
+  let escrowSyncStatus: EscrowSyncStatus = "not_deployed";
+
+  if (bounty.contract_id) {
+    if (!params.twClient) {
+      escrowSyncStatus = "unavailable";
+    } else {
+      try {
+        escrowState = await params.twClient.getEscrowByContractId(
+          bounty.contract_id,
+          bounty.maintainer_address
+        );
+        escrowSyncStatus = escrowState ? "live" : "unavailable";
+      } catch {
+        escrowState = null;
+        escrowSyncStatus = "unavailable";
+      }
     }
   }
 
@@ -146,7 +159,9 @@ export async function getBountyWithEscrowService(params: {
     body: {
       ok: true,
       bounty,
+      deliveries,
       escrowState,
+      escrowSyncStatus,
       cachedAt: new Date().toISOString(),
     },
   };

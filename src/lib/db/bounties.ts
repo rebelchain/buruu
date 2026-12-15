@@ -229,6 +229,20 @@ export async function updateMilestoneCheckpoint(
   }
 }
 
+export interface WebhookDeliveryRecord {
+  delivery_id: string;
+  bounty_id: string;
+  stage: "PROVE_BUG" | "FIX_BUG";
+  pr_number: number;
+  commit_sha: string;
+  test_file_path: string;
+  test_sha256: string;
+  test_result: "FAIL" | "PASS";
+  outcome: "ACCEPTED" | "REJECTED" | "FAILED_UPSTREAM";
+  error_message: string | null;
+  created_at: string;
+}
+
 export interface WebhookDeliveryInsert {
   deliveryId: string;
   bountyId: string;
@@ -240,6 +254,37 @@ export interface WebhookDeliveryInsert {
   testResult: "FAIL" | "PASS";
   outcome: "ACCEPTED" | "REJECTED" | "FAILED_UPSTREAM";
   errorMessage?: string;
+}
+
+function rowToDelivery(row: Row): WebhookDeliveryRecord {
+  return {
+    delivery_id: String(row.delivery_id),
+    bounty_id: String(row.bounty_id),
+    stage: String(row.stage) as "PROVE_BUG" | "FIX_BUG",
+    pr_number: Number(row.pr_number),
+    commit_sha: String(row.commit_sha),
+    test_file_path: String(row.test_file_path),
+    test_sha256: String(row.test_sha256),
+    test_result: String(row.test_result) as "FAIL" | "PASS",
+    outcome: String(row.outcome) as "ACCEPTED" | "REJECTED" | "FAILED_UPSTREAM",
+    error_message: row.error_message ? String(row.error_message) : null,
+    created_at: String(row.created_at),
+  };
+}
+
+export async function listDeliveriesByBountyId(
+  db: Client,
+  bountyId: string
+): Promise<WebhookDeliveryRecord[]> {
+  const res = await db.execute({
+    sql: `
+      SELECT * FROM webhook_deliveries
+      WHERE bounty_id = ?
+      ORDER BY created_at ASC
+    `,
+    args: [bountyId],
+  });
+  return res.rows.map(rowToDelivery);
 }
 
 /**

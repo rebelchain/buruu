@@ -9,7 +9,7 @@ import {
 } from "@stellar/stellar-sdk";
 import type { Client } from "@libsql/client";
 import { createDbClient, initSchema } from "@/lib/db/client";
-import { getBountyById } from "@/lib/db/bounties";
+import { claimDeliveryId, getBountyById } from "@/lib/db/bounties";
 import {
   checkUsdcTrustline,
   formatStroopsToUsdc,
@@ -279,5 +279,36 @@ describe("Module 2: Stellar trustline checker & bounty lifecycle services", () =
     expect(detail.status).toBe(200);
     expect((detail.body.bounty as { status: string }).status).toBe("FUNDED");
     expect((detail.body.escrowState as { balance: number }).balance).toBe(100);
+    expect(detail.body.escrowSyncStatus).toBe("live");
+    expect(detail.body.deliveries).toEqual([]);
+
+    // Record a CI delivery and simulate indexer failure -> escrowSyncStatus = "unavailable"
+    await claimDeliveryId(db, {
+      deliveryId: "del-audit-1",
+      bountyId,
+      stage: "PROVE_BUG",
+      prNumber: 12,
+      commitSha: "abc1234",
+      testFilePath: "tests/discount.test.ts",
+      testSha256: "a".repeat(64),
+      testResult: "FAIL",
+      outcome: "ACCEPTED",
+    });
+
+    const detailUnavailable = await getBountyWithEscrowService({
+      id: bountyId,
+      db,
+      twClient: undefined,
+    });
+    expect(detailUnavailable.status).toBe(200);
+    expect(detailUnavailable.body.escrowSyncStatus).toBe("unavailable");
+    expect(detailUnavailable.body.escrowState).toBeNull();
+    expect(
+      (detailUnavailable.body.deliveries as Array<{ delivery_id: string }>).length
+    ).toBe(1);
+    expect(
+      (detailUnavailable.body.deliveries as Array<{ delivery_id: string }>)[0]
+        .delivery_id
+    ).toBe("del-audit-1");
   });
 });
