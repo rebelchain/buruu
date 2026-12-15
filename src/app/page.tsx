@@ -35,7 +35,10 @@ export default function LandingPage() {
             <div className="space-y-3">
               <h1 className="text-[1.85rem] font-normal leading-[1.18] tracking-[-0.03em] text-ink sm:text-[2.45rem]">
                 Bug bounties settled by{" "}
-                <span className="kpi-metallic font-normal">SHA-256 CI proofs</span>.
+                <span className="kpi-metallic whitespace-nowrap font-normal">
+                  SHA-256
+                </span>{" "}
+                <span className="kpi-metallic font-normal">CI proofs</span>.
               </h1>
               <p className="max-w-xl text-[0.95rem] leading-[1.6] text-ink-muted">
                 Pay 20% USDC to the contributor who locks a failing reproduction test, then release 80% USDC only when the byte-identical test passes on Stellar Testnet.
