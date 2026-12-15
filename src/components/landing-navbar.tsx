@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Menu, Moon, Sun, X } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
-import { StatusRing } from "@/components/icons";
+import { BuruuLogo, StatusRing } from "@/components/icons";
 import { GitHubLogo } from "@/components/sponsor-icons";
 
 export function LandingNavbar() {
@@ -21,9 +21,7 @@ export function LandingNavbar() {
               href="/"
               className="flex min-h-[44px] items-center gap-2 text-base font-medium tracking-[-0.02em] text-ink"
             >
-              <span className="instrument-tag inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-semibold text-ink">
-                B
-              </span>
+              <BuruuLogo className="h-6 w-6" />
               <span>Buruu</span>
             </Link>
 

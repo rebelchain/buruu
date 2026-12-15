@@ -21,7 +21,7 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { useBuruuWallet } from "@/components/wallet-provider";
 import { CopyChip, truncateMiddle } from "@/components/copy-chip";
-import { HashMatchIcon, SealLockIcon, StatusRing } from "@/components/icons";
+import { BuruuLogo, HashMatchIcon, SealLockIcon, StatusRing } from "@/components/icons";
 
 interface AppHeaderProps {
   isSimulated?: boolean;
@@ -73,9 +73,7 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
               href="/"
               className="flex min-h-[44px] items-center gap-2 text-base font-medium tracking-[-0.02em] text-ink"
             >
-              <span className="instrument-tag inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-semibold text-ink">
-                B
-              </span>
+              <BuruuLogo className="h-6 w-6" />
               <span>Buruu</span>
             </Link>
 
