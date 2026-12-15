@@ -71,4 +71,12 @@ This runs 5 checks and prints `ALL CHECKS PASSED (5/5)` on success:
 4. `npm run build` (Next.js `15.5.29` production build with self-hosted `Inter` font)
 5. `node scripts/check-hygiene.mjs` (blocks tracked private files, secret patterns, client-bundle secret leaks, placeholders, overclaims, and broken relative links)
 
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): System topology, on-chain vs. off-chain trust boundary, state machine, design trade-offs, and timeout/fallback rules.
+- [Security](docs/SECURITY.md): Threat model, least-privilege key model, verified Red-Green test counts, and audit disclaimer.
+- [Limits](docs/LIMITS.md): Honest split between live implementation and `DEMO_SEED` simulation, `MANAGED_BY_PLATFORM` items, and out-of-scope boundaries.
+- [Demo script](docs/DEMO_SCRIPT.md): Step-by-step 3-minute judge reproduction guide for Path A (zero-login) and Path B (live Stellar Testnet).
+- [AI usage](AI_USAGE.md): Runtime zero-LLM confirmation, development AI disclosure, and manual verification record.
+
 *Security notice: Tested by the team on Stellar Testnet and offline Red-Green test suites; not externally audited.*
