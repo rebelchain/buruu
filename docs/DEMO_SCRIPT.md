@@ -5,7 +5,7 @@ This guide covers the **60-second live Vercel verification (Path A)**, **live St
 ## Path A: 60-second judge verification on live Vercel (no login required)
 
 1. **Landing page (`https://buruu.vercel.app`):**
-   - Confirm the `Stellar Testnet` badge, official protocol strip (`Trustless Work`, `Cavos`, `GitHub Actions`, `Stellar`), and `#how-it-works` 4-stage interactive SVG diagram.
+   - Confirm the `Stellar Testnet` badge, official protocol strip (`Trustless Work`, `Cavos`, `GitHub Actions`, `Stellar`), and `#how-it-works` 4-stage interactive settlement flow and live PR diff strip.
    - Click stage `03 Tamper Guard (422)` to see how modified test hashes are rejected before Milestone 2 release.
 2. **Live completed GitHub Actions bounty (`https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7`):**
    - Inspect the live completed bounty from [rebelchain/buruu-demo-repo](https://github.com/rebelchain/buruu-demo-repo) (`5.00 USDC`, 20% Prover / 80% Fixer):
@@ -18,8 +18,8 @@ This guide covers the **60-second live Vercel verification (Path A)**, **live St
    - Click **Refresh On-Chain State** to verify live Trustless Work V1 indexer sync.
 3. **Interactive Tamper Sandbox (`https://buruu.vercel.app/bounties/demo-showcase`):**
    - Inspect the pinned verified Stellar Testnet execution (`CCYCJRG2MQZGGX5WXNZ6FHKKTPMJU62DRTXFCKU6V5WVIAQ3NIJVW2UJ`).
-   - Click **Simulate Tampered Hash (422)** and confirm a `422 TEST_HASH_MISMATCH` row appends to the audit log.
-   - Click **Simulate Matching Fix (200)** and confirm a `200 SHA-256 Match Verified` row appends.
+   - Click **Simulate Tampered Hash (422)** and confirm an isolated `Simulated Verdict: 422 TEST_HASH_MISMATCH` preview renders inside the sandbox without mutating the verified CI audit log.
+   - Click **Simulate Matching Fix (200)** and confirm an isolated `200` SHA-256 match preview renders inside the sandbox.
 
 ## Path B: Live Stellar Testnet bounty hunting via UI + GitHub Actions
 

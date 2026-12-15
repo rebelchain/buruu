@@ -23,17 +23,17 @@ Buruu separates signing authority across two distinct boundaries so neither the 
 
 ## Verified Red-Green tests and QA evidence
 
-All counts below were observed directly at commit `e68b358` on `2026-12-15`:
+All counts below were observed directly at commit `5ee253b` on `2026-12-15`:
 
 | Verification command | Scope | Observed result |
 | :--- | :--- | :--- |
 | `npm run typecheck` | Strict TypeScript (`tsc --noEmit`) | `PASS` (`0` errors) |
-| `npm test` | Red-Green invariants ([core-invariants.test.ts](../tests/red/core-invariants.test.ts)), lifecycle/trustline/fallback ([bounty-lifecycle.test.ts](../tests/unit/bounty-lifecycle.test.ts)), full demo-repo flow ([demo-repo-flow.test.ts](../tests/unit/demo-repo-flow.test.ts)) | `PASS` (`3` test files, `11` tests, `11` passed, `0` failed, `0` skipped) |
+| `npm test` | Red-Green invariants ([core-invariants.test.ts](../tests/red/core-invariants.test.ts)), lifecycle/trustline/fallback ([bounty-lifecycle.test.ts](../tests/unit/bounty-lifecycle.test.ts)), full demo-repo flow ([demo-repo-flow.test.ts](../tests/unit/demo-repo-flow.test.ts)), env config guard ([env-config.test.ts](../tests/unit/env-config.test.ts)) | `PASS` (`4` test files, `14` tests, `14` passed, `0` failed, `0` skipped) |
 | `npm --prefix examples/demo-repo test` | Deterministic Milestone 1 bug reproduction on [pricing.repro.test.ts](../examples/demo-repo/tests/pricing.repro.test.ts) | `PASS` (reproduces expected `FAIL`: `-50 !== 0`) |
-| `npm run build` | Next.js `15.5.29` production build + ESLint/type checks | `PASS` (`9/9` routes compiled) |
-| `node scripts/check-hygiene.mjs` | Tracked files, secret patterns, `"use client"` & `.next/static/` bundle scan, markdown links, overclaim check | `PASS` (`65` tracked files scanned, `0` violations; `0` secret matches across `37` `.next/static/` files) |
-| `bash scripts/verify.sh` | Full deterministic 5-check verifier | `ALL CHECKS PASSED (5/5)` |
-| Live browser E2E (`http://localhost:3000`) | Desktop (`1440x900`) & Mobile (`390x844`) across `/`, `/bounties`, `/bounties/demo-showcase`, `/bounties/new` | `PASS` (`0` `console.error`, `0` uncaught `pageerror`, `0` unexpected HTTP `>= 400`, `0px` mobile overflow) |
+| `npm run build` | Next.js `15.5.29` production build + ESLint/type checks | `PASS` (`9/9` static pages, `14` routes compiled) |
+| `node scripts/check-hygiene.mjs` | Tracked files, secret patterns, `"use client"` & `.next/static/` bundle scan, markdown links, overclaim check | `PASS` (`72` tracked files scanned, `0` violations; `0` secret matches across `42` `.next/static/` text bundle files) |
+| `bash scripts/verify.sh` | Full deterministic 5-check verifier (verified in offline fresh clone) | `ALL CHECKS PASSED (5/5)` |
+| Live deployed E2E (`https://buruu.vercel.app`) | Logged-out Desktop (`1440x900`) & Mobile (`390x844`) across `/`, `/bounties`, `/bounties/demo-showcase`, `/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7`, `/bounties/new` | `PASS` (`0` `console.error`, `0` uncaught `pageerror`, `0` unexpected HTTP `>= 400`, `0px` mobile overflow, `Trustless Work V1 Live` indexer sync confirmed) |
 
 ### Red-Green negative-control coverage
 

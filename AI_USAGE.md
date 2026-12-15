@@ -16,8 +16,8 @@ AI coding assistants (Antigravity / Gemini coding agents) were used during devel
 
 Every critical security and protocol invariant was verified directly by executing code, injecting faults (`RED -> GREEN`), and inspecting live browser/build output rather than trusting generated code:
 
-1. **Red-Green fault injection ([core-invariants.test.ts](tests/red/core-invariants.test.ts)):** All 5 critical guards (invalid HMAC `401`, tampered SHA-256 `422`, duplicate delivery replay `409`, Trustless Work V1 payload + unmutated XDR signing, and `504` upstream timeout checkpoint recovery) were explicitly broken to observe `RED` failures before confirming `11/11` `GREEN`.
-2. **Live browser E2E & visual QA:** All 4 routes (`/`, `/bounties`, `/bounties/demo-showcase`, `/bounties/new`) were exercised on a local production build (`next start`) at Desktop (`1440x900`) and Mobile (`390x844`) with `0` `console.error`, `0` uncaught `pageerror`, and `0px` horizontal overflow.
+1. **Red-Green fault injection ([core-invariants.test.ts](tests/red/core-invariants.test.ts)):** All 5 critical guards (invalid HMAC `401`, tampered SHA-256 `422`, duplicate delivery replay `409`, Trustless Work V1 payload + unmutated XDR signing, and `504` upstream timeout checkpoint recovery) were explicitly broken to observe `RED` failures before confirming `14/14` `GREEN` across `4` test files.
+2. **Live browser E2E & visual QA:** All 5 routes (`/`, `/bounties`, `/bounties/demo-showcase`, `/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7`, `/bounties/new`) were verified logged-out on the live production deployment (`https://buruu.vercel.app`) as well as local production builds (`next start`) at Desktop (`1440x900`) and Mobile (`390x844`) with `0` `console.error`, `0` uncaught `pageerror`, and `0px` horizontal overflow.
 3. **Secret & client-bundle auditing:** [check-hygiene.mjs](scripts/check-hygiene.mjs) and `bash scripts/verify.sh` verify zero tracked private files, zero secret patterns, and zero server-only env leaks across `src/components/` and compiled `.next/static/` chunks.
 
 ## Real issues caught and fixed during development
