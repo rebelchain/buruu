@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import { CavosProvider, useCavos } from "@cavos/kit/react";
 import { USDC_ASSET_CODE, USDC_TESTNET_ISSUER } from "@/lib/constants";
 import { normalizeConfiguredEnv } from "@/lib/env";
@@ -64,8 +65,10 @@ const defaultWalletValue: BuruuWalletContextValue = {
 };
 
 const BuruuWalletContext = createContext<BuruuWalletContextValue>(defaultWalletValue);
+const OAUTH_RETURN_PATH_KEY = "buruu_oauth_return_path";
 
 function CavosWalletBridge({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const cavos = useCavos();
   const [usdcBalance, setUsdcBalance] = useState<string | null>(null);
   const [hasUsdcTrustline, setHasUsdcTrustline] = useState<boolean | null>(null);
@@ -109,6 +112,22 @@ function CavosWalletBridge({ children }: { children: ReactNode }) {
     refreshUsdcBalance,
   ]);
 
+  useEffect(() => {
+    if (cavos.isAuthenticated && !cavos.isLoading && typeof window !== "undefined") {
+      const returnPath = window.sessionStorage.getItem(OAUTH_RETURN_PATH_KEY);
+      if (returnPath) {
+        window.sessionStorage.removeItem(OAUTH_RETURN_PATH_KEY);
+        if (
+          returnPath.startsWith("/") &&
+          !returnPath.startsWith("//") &&
+          returnPath !== window.location.pathname + window.location.search + window.location.hash
+        ) {
+          router.replace(returnPath);
+        }
+      }
+    }
+  }, [cavos.isAuthenticated, cavos.isLoading, router]);
+
   const clearErrors = useCallback(() => {
     setActionError(null);
     cavos.clearAuthError();
@@ -117,9 +136,27 @@ function CavosWalletBridge({ children }: { children: ReactNode }) {
   const loginWithGithub = useCallback(async () => {
     setActionError(null);
     setActionBusy("Connecting GitHub via Cavos...");
+    const previousPath =
+      typeof window !== "undefined"
+        ? window.location.pathname + window.location.search + window.location.hash
+        : null;
+    const shouldPinRootPath =
+      typeof window !== "undefined" && window.location.pathname !== "/";
+
     try {
+      if (shouldPinRootPath && previousPath) {
+        // @cavos/kit@0.7.1 web CavosProvider.login() ignores config.redirectUri and
+        // hardcodes window.location.origin + window.location.pathname. Temporarily
+        // pin the pathname to "/" so Cavos always receives the registered root origin.
+        window.sessionStorage.setItem(OAUTH_RETURN_PATH_KEY, previousPath);
+        window.history.replaceState(window.history.state, "", "/");
+      }
       await cavos.login("github");
     } catch (err) {
+      if (shouldPinRootPath && previousPath) {
+        window.history.replaceState(window.history.state, "", previousPath);
+        window.sessionStorage.removeItem(OAUTH_RETURN_PATH_KEY);
+      }
       const msg =
         err instanceof Error ? err.message : "GitHub sign-in was cancelled or failed";
       setActionError(msg);
@@ -231,6 +268,9 @@ export function BuruuWalletProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  const redirectUri =
+    typeof window !== "undefined" ? `${window.location.origin}/` : undefined;
+
   return (
     <CavosProvider
       config={{
@@ -239,6 +279,7 @@ export function BuruuWalletProvider({ children }: { children: ReactNode }) {
         defaultChain: "stellar",
         network,
         appSalt,
+        redirectUri,
       }}
       modal={{
         appName: "Buruu",
