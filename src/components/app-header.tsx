@@ -300,9 +300,11 @@ export function AppHeader({ isSimulated = false }: AppHeaderProps) {
               {errorBanner && (
                 <div className="flex items-start gap-2 rounded-xl border border-negative/35 bg-negative/10 p-3.5 text-xs text-negative">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-                  <div className="space-y-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <p className="font-medium">Wallet action failed</p>
-                    <p className="text-ink-muted">{errorBanner}</p>
+                    <p className="break-words [overflow-wrap:anywhere] text-ink-muted">
+                      {errorBanner}
+                    </p>
                   </div>
                 </div>
               )}

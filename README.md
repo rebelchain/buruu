@@ -10,7 +10,7 @@
 
 ![Buruu editorial settlement ledger](docs/cover.jpg)
 
-## Why Buruu Exist
+## Why Buruu Exists
 
 A contributor finds a bug, isolates it into a minimal failing test, and posts it on GitHub. Nothing pays them. Bounty platforms only pay when the final fix merges, so the hardest half of debugging stays unpaid and maintainers keep getting vague bug reports.
 
@@ -47,7 +47,7 @@ flowchart LR
 | **Cavos `@cavos/kit` (`0.7.1`)**    | GitHub OAuth provisions sponsored Stellar `G...` wallets (`wallet.create`), activates Classic USDC trustlines (`wallet.addTrustline`), and signs deploy/fund XDRs (`wallet.signXdr`). | [wallet-provider.tsx](src/components/wallet-provider.tsx), [trustline.ts](src/lib/stellar/trustline.ts)                                                                                                              |
 | **Deterministic anti-tamper CI**    | Timing-safe HMAC-SHA256 verification, SQLite/Turso replay guard (`409`), and byte-for-byte SHA-256 test lock (`422`). Zero runtime LLM.                                               | [hmac.ts](src/lib/ci-verifier/hmac.ts), [route.ts](src/app/api/webhooks/ci-proof/route.ts), [bounty-verify.yml](examples/demo-repo/.github/workflows/bounty-verify.yml)                                              |
 | **Working live demo**               | Deployed on Vercel + Turso; completed end-to-end live flow from Cavos UI + real GitHub PRs on `rebelchain/buruu-demo-repo`.                                                           | [buruu.vercel.app](https://buruu.vercel.app), [Live Bounty](https://buruu.vercel.app/bounties/9b2215b3-c549-40e0-8b1c-7d3ec7a042f7)                                                                                  |
-| **Red-Green QA & CI**               | 14/14 Vitest tests (5 Red-Green invariants + 9 unit/E2E), repo hygiene guard, and GitHub Actions CI.                                                                                  | [core-invariants.test.ts](tests/red/core-invariants.test.ts), [verify.sh](scripts/verify.sh), [verify.yml](.github/workflows/verify.yml)                                                                             |
+| **Red-Green QA & CI**               | 15/15 Vitest tests (6 Red-Green invariants + 9 unit/E2E), repo hygiene guard, and GitHub Actions CI.                                                                                  | [core-invariants.test.ts](tests/red/core-invariants.test.ts), [verify.sh](scripts/verify.sh), [verify.yml](.github/workflows/verify.yml)                                                                             |
 
 ## Live Stellar Testnet proof
 
@@ -96,7 +96,7 @@ src/lib/bounties/               Bounty lifecycle orchestration & Zod schemas
 src/lib/db/                     SQLite / Turso libSQL schema & idempotent delivery ledger
 src/components/                 Cavos wallet provider, bounty board, detail view, interactive motion stage
 examples/demo-repo/             Target TypeScript repo with intentional bug & GitHub Actions workflow
-tests/red/ & tests/unit/        5 Red-Green core invariant tests + 9 lifecycle, env, and E2E tests
+tests/red/ & tests/unit/        6 Red-Green core invariant tests + 9 lifecycle, env, and E2E tests
 ```
 
 ## Verify it yourself
@@ -107,7 +107,7 @@ Run the offline deterministic verification suite (zero wallet, zero API keys, ze
 bash scripts/verify.sh
 ```
 
-Executes 5 checks and prints `ALL CHECKS PASSED (5/5)`: TypeScript `typecheck`, `14/14` Vitest tests, deterministic M1 `FAIL` (`-50 !== 0`) in [examples/demo-repo](examples/demo-repo/README.md), Next.js production build, and [check-hygiene.mjs](scripts/check-hygiene.mjs).
+Executes 5 checks and prints `ALL CHECKS PASSED (5/5)`: TypeScript `typecheck`, `15/15` Vitest tests, deterministic M1 `FAIL` (`-50 !== 0`) in [examples/demo-repo](examples/demo-repo/README.md), Next.js production build, and [check-hygiene.mjs](scripts/check-hygiene.mjs).
 
 ## Documentation
 

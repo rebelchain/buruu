@@ -7,11 +7,49 @@ export type BountyStatus =
   | "M1_PAID"
   | "COMPLETED";
 
-export type MilestoneStep =
+export type MilestoneCheckpointStep =
   | "PENDING"
   | "STATUS_CHANGED"
   | "APPROVED"
   | "RELEASED";
+
+export type MilestoneLockStep =
+  | "PROCESSING_PENDING"
+  | "PROCESSING_STATUS_CHANGED"
+  | "PROCESSING_APPROVED";
+
+export type MilestoneStep = MilestoneCheckpointStep | MilestoneLockStep;
+
+export type DeliveryOutcome =
+  | "PROCESSING"
+  | "ACCEPTED"
+  | "REJECTED"
+  | "FAILED_UPSTREAM";
+
+export const DEFAULT_MILESTONE_LOCK_TTL_MS = 90_000;
+
+export function unwrapMilestoneStep(
+  step: MilestoneStep
+): MilestoneCheckpointStep {
+  switch (step) {
+    case "PROCESSING_PENDING":
+      return "PENDING";
+    case "PROCESSING_STATUS_CHANGED":
+      return "STATUS_CHANGED";
+    case "PROCESSING_APPROVED":
+      return "APPROVED";
+    default:
+      return step;
+  }
+}
+
+export function isMilestoneProcessing(step: MilestoneStep): boolean {
+  return (
+    step === "PROCESSING_PENDING" ||
+    step === "PROCESSING_STATUS_CHANGED" ||
+    step === "PROCESSING_APPROVED"
+  );
+}
 
 export interface BountyRecord {
   id: string;
@@ -192,9 +230,75 @@ export async function lockBountyTestHash(
     sql: `
       UPDATE bounties
       SET locked_test_path = ?, locked_test_sha256 = ?, updated_at = ?
-      WHERE id = ?
+      WHERE id = ? AND locked_test_sha256 IS NULL
     `,
     args: [testPath, testSha256, new Date().toISOString(), id],
+  });
+}
+
+/**
+ * Atomically acquires an optimistic in-flight lock on a bounty milestone.
+ * Allows taking over a stale lock if a previous worker crashed without releasing it.
+ */
+export async function acquireMilestoneLock(
+  db: Client,
+  id: string,
+  milestone: 1 | 2,
+  lockTtlMs = DEFAULT_MILESTONE_LOCK_TTL_MS
+): Promise<boolean> {
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const staleBeforeIso = new Date(now.getTime() - lockTtlMs).toISOString();
+  const stepCol = milestone === 1 ? "m1_step" : "m2_step";
+  const expectedStatus: BountyStatus = milestone === 1 ? "FUNDED" : "M1_PAID";
+
+  const res = await db.execute({
+    sql: `
+      UPDATE bounties
+      SET
+        ${stepCol} = CASE ${stepCol}
+          WHEN 'PENDING' THEN 'PROCESSING_PENDING'
+          WHEN 'STATUS_CHANGED' THEN 'PROCESSING_STATUS_CHANGED'
+          WHEN 'APPROVED' THEN 'PROCESSING_APPROVED'
+          ELSE ${stepCol}
+        END,
+        updated_at = ?
+      WHERE id = ?
+        AND status = ?
+        AND (
+          ${stepCol} IN ('PENDING', 'STATUS_CHANGED', 'APPROVED')
+          OR (
+            ${stepCol} IN ('PROCESSING_PENDING', 'PROCESSING_STATUS_CHANGED', 'PROCESSING_APPROVED')
+            AND updated_at <= ?
+          )
+        )
+    `,
+    args: [nowIso, id, expectedStatus, staleBeforeIso],
+  });
+
+  return res.rowsAffected === 1;
+}
+
+/**
+ * Releases an in-flight milestone lock back to its clean checkpoint step
+ * so a subsequent retry can resume cleanly after an upstream failure/timeout.
+ */
+export async function releaseMilestoneLock(
+  db: Client,
+  id: string,
+  milestone: 1 | 2,
+  checkpoint: Exclude<MilestoneCheckpointStep, "RELEASED">
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+  const stepCol = milestone === 1 ? "m1_step" : "m2_step";
+  await db.execute({
+    sql: `
+      UPDATE bounties
+      SET ${stepCol} = ?, updated_at = ?
+      WHERE id = ?
+        AND ${stepCol} IN ('PROCESSING_PENDING', 'PROCESSING_STATUS_CHANGED', 'PROCESSING_APPROVED')
+    `,
+    args: [checkpoint, nowIso, id],
   });
 }
 
@@ -238,7 +342,7 @@ export interface WebhookDeliveryRecord {
   test_file_path: string;
   test_sha256: string;
   test_result: "FAIL" | "PASS";
-  outcome: "ACCEPTED" | "REJECTED" | "FAILED_UPSTREAM";
+  outcome: DeliveryOutcome;
   error_message: string | null;
   created_at: string;
 }
@@ -252,7 +356,7 @@ export interface WebhookDeliveryInsert {
   testFilePath: string;
   testSha256: string;
   testResult: "FAIL" | "PASS";
-  outcome: "ACCEPTED" | "REJECTED" | "FAILED_UPSTREAM";
+  outcome: DeliveryOutcome;
   errorMessage?: string;
 }
 
@@ -266,7 +370,7 @@ function rowToDelivery(row: Row): WebhookDeliveryRecord {
     test_file_path: String(row.test_file_path),
     test_sha256: String(row.test_sha256),
     test_result: String(row.test_result) as "FAIL" | "PASS",
-    outcome: String(row.outcome) as "ACCEPTED" | "REJECTED" | "FAILED_UPSTREAM",
+    outcome: String(row.outcome) as DeliveryOutcome,
     error_message: row.error_message ? String(row.error_message) : null,
     created_at: String(row.created_at),
   };
@@ -332,7 +436,7 @@ export async function claimDeliveryId(
 export async function updateDeliveryOutcome(
   db: Client,
   deliveryId: string,
-  outcome: "ACCEPTED" | "REJECTED" | "FAILED_UPSTREAM",
+  outcome: DeliveryOutcome,
   errorMessage?: string
 ): Promise<void> {
   await db.execute({

@@ -73,16 +73,19 @@ function formatCompactUtc(iso: string): string {
 }
 
 function stepLabel(step: MilestoneStep): string {
-  switch (step) {
+  const isProcessing = step.startsWith("PROCESSING_");
+  const baseStep = step.replace(/^PROCESSING_/, "");
+
+  switch (baseStep) {
     case "RELEASED":
       return "Released on Stellar";
     case "APPROVED":
-      return "Approved · Releasing";
+      return isProcessing ? "Approved · Processing" : "Approved · Releasing";
     case "STATUS_CHANGED":
-      return "Status Recorded";
+      return isProcessing ? "Status Recorded · Processing" : "Status Recorded";
     case "PENDING":
     default:
-      return "Pending CI Proof";
+      return isProcessing ? "Processing CI Proof" : "Pending CI Proof";
   }
 }
 
@@ -746,6 +749,7 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                   {deliveries.map((entry) => {
                     const isAccepted = entry.outcome === "ACCEPTED";
                     const isUpstreamFail = entry.outcome === "FAILED_UPSTREAM";
+                    const isProcessing = entry.outcome === "PROCESSING";
                     const isProveStage = entry.stage === "PROVE_BUG";
                     const hashMatchesLock =
                       bounty.locked_test_sha256 !== null &&
@@ -761,10 +765,15 @@ export function BountyDetailView({ initialData }: BountyDetailViewProps) {
                             backgroundColor: "var(--matte-gilt-bg)",
                             color: "var(--matte-gilt-ink)",
                           }
-                        : {
-                            backgroundColor: "var(--matte-negative-bg)",
-                            color: "var(--matte-negative-ink)",
-                          };
+                        : isProcessing
+                          ? {
+                              backgroundColor: "var(--matte-neutral-bg)",
+                              color: "var(--matte-neutral-ink)",
+                            }
+                          : {
+                              backgroundColor: "var(--matte-negative-bg)",
+                              color: "var(--matte-negative-ink)",
+                            };
 
                     const stageStyle = isProveStage
                       ? {

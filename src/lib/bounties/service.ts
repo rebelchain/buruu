@@ -26,11 +26,14 @@ export const createBountySchema = z
   .object({
     repoSlug: z
       .string()
+      .trim()
+      .min(3)
+      .max(100)
       .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "repoSlug must be owner/repo"),
-    issueNumber: z.number().int().positive(),
-    title: z.string().min(3).max(160),
-    description: z.string().min(3).max(2000),
-    totalUsdc: z.number().positive(),
+    issueNumber: z.number().int().positive().max(1_000_000_000),
+    title: z.string().trim().min(3).max(160),
+    description: z.string().trim().min(3).max(2000),
+    totalUsdc: z.number().finite().positive().max(1_000_000),
     proverSplitPct: z.number().int().min(1).max(99).default(20),
     fixerSplitPct: z.number().int().min(1).max(99).default(80),
     maintainerAddress: z
