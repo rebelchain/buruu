@@ -54,7 +54,7 @@ jobs:
         id: run_test
         run: |
           set +e
-          npm test
+          node --test "$TEST_FILE_PATH"
           EXIT_CODE=$?
           set -e
           if [ "$EXIT_CODE" -eq 0 ]; then
