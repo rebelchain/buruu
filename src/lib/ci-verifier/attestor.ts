@@ -3,12 +3,15 @@ import { z } from "zod";
 import type { Client } from "@libsql/client";
 import { explorerTxUrl } from "@/lib/constants";
 import {
+  acquireMilestoneLock,
   claimDeliveryId,
   getBountyById,
   lockBountyTestHash,
+  releaseMilestoneLock,
+  unwrapMilestoneStep,
   updateDeliveryOutcome,
   updateMilestoneCheckpoint,
-  type MilestoneStep,
+  type MilestoneCheckpointStep,
 } from "@/lib/db/bounties";
 import {
   TrustlessWorkClient,
@@ -58,7 +61,7 @@ export interface ProcessWebhookResult {
   body: Record<string, unknown>;
 }
 
-const STEP_ORDER: Record<MilestoneStep, number> = {
+const STEP_ORDER: Record<MilestoneCheckpointStep, number> = {
   PENDING: 0,
   STATUS_CHANGED: 1,
   APPROVED: 2,
@@ -129,7 +132,7 @@ export async function processCiProofWebhook(params: {
     testFilePath: payload.testFilePath,
     testSha256: payload.testSha256,
     testResult: payload.testResult,
-    outcome: "ACCEPTED",
+    outcome: "PROCESSING",
   });
   if (!claimed) {
     return {
@@ -171,7 +174,6 @@ export async function processCiProofWebhook(params: {
   // 5. Enforce deterministic stage + SHA-256 anti-tampering invariants
   let milestoneNum: 1 | 2;
   let milestoneIndex: "0" | "1";
-  let currentStep: MilestoneStep;
 
   if (payload.stage === "PROVE_BUG") {
     if (bounty.status !== "FUNDED") {
@@ -199,18 +201,8 @@ export async function processCiProofWebhook(params: {
       };
     }
 
-    if (!bounty.locked_test_sha256) {
-      await lockBountyTestHash(
-        params.db,
-        bounty.id,
-        payload.testFilePath,
-        payload.testSha256
-      );
-    }
-
     milestoneNum = 1;
     milestoneIndex = "0";
-    currentStep = bounty.m1_step;
   } else {
     // FIX_BUG (Milestone 2)
     if (bounty.status !== "M1_PAID") {
@@ -245,7 +237,77 @@ export async function processCiProofWebhook(params: {
 
     milestoneNum = 2;
     milestoneIndex = "1";
-    currentStep = bounty.m2_step;
+  }
+
+  // 5b. Acquire atomic optimistic lock per bounty + milestone stage
+  const lockAcquired = await acquireMilestoneLock(
+    params.db,
+    bounty.id,
+    milestoneNum
+  );
+  if (!lockAcquired) {
+    const latest = await getBountyById(params.db, bounty.id);
+    const latestStep = latest
+      ? milestoneNum === 1
+        ? latest.m1_step
+        : latest.m2_step
+      : null;
+    const alreadyClaimed =
+      latestStep === "RELEASED" ||
+      (milestoneNum === 1 && latest?.status !== "FUNDED") ||
+      (milestoneNum === 2 && latest?.status !== "M1_PAID");
+    const code = alreadyClaimed
+      ? "MILESTONE_ALREADY_CLAIMED"
+      : "CONCURRENT_PROCESSING";
+    const error = alreadyClaimed
+      ? `Milestone ${milestoneNum} has already been claimed`
+      : `Milestone ${milestoneNum} is currently being processed by another delivery`;
+
+    await updateDeliveryOutcome(params.db, params.deliveryId, "REJECTED", error);
+    return {
+      status: 409,
+      body: { ok: false, code, error },
+    };
+  }
+
+  // Reload bounty under lock so we resume from the exact committed checkpoint
+  const lockedBounty = (await getBountyById(params.db, bounty.id)) ?? bounty;
+  let currentStep: MilestoneCheckpointStep = unwrapMilestoneStep(
+    milestoneNum === 1 ? lockedBounty.m1_step : lockedBounty.m2_step
+  );
+
+  if (payload.stage === "PROVE_BUG") {
+    if (
+      lockedBounty.locked_test_sha256 &&
+      lockedBounty.locked_test_sha256 !== payload.testSha256
+    ) {
+      if (currentStep !== "RELEASED") {
+        await releaseMilestoneLock(params.db, lockedBounty.id, milestoneNum, currentStep);
+      }
+      await updateDeliveryOutcome(
+        params.db,
+        params.deliveryId,
+        "REJECTED",
+        "Locked hash already exists with different digest"
+      );
+      return {
+        status: 422,
+        body: {
+          ok: false,
+          code: "TEST_HASH_CONFLICT",
+          error: "Milestone 1 hash already locked to a different file",
+        },
+      };
+    }
+
+    if (!lockedBounty.locked_test_sha256) {
+      await lockBountyTestHash(
+        params.db,
+        lockedBounty.id,
+        payload.testFilePath,
+        payload.testSha256
+      );
+    }
   }
 
   // 6. Execute 3-step CI_ATTESTOR payout with per-step checkpointing
@@ -266,7 +328,12 @@ export async function processCiProofWebhook(params: {
       }
       const { signedXdr } = signExactXdr(statusResp.unsignedTransaction, params.attestorSecret);
       await params.twClient.sendTransaction(signedXdr);
-      await updateMilestoneCheckpoint(params.db, bounty.id, milestoneNum, "STATUS_CHANGED");
+      await updateMilestoneCheckpoint(
+        params.db,
+        lockedBounty.id,
+        milestoneNum,
+        "PROCESSING_STATUS_CHANGED"
+      );
       currentStep = "STATUS_CHANGED";
     }
 
@@ -281,12 +348,19 @@ export async function processCiProofWebhook(params: {
       }
       const { signedXdr } = signExactXdr(approveResp.unsignedTransaction, params.attestorSecret);
       await params.twClient.sendTransaction(signedXdr);
-      await updateMilestoneCheckpoint(params.db, bounty.id, milestoneNum, "APPROVED");
+      await updateMilestoneCheckpoint(
+        params.db,
+        lockedBounty.id,
+        milestoneNum,
+        "PROCESSING_APPROVED"
+      );
       currentStep = "APPROVED";
     }
 
     let releaseTxHash =
-      milestoneNum === 1 ? bounty.m1_release_tx_hash : bounty.m2_release_tx_hash;
+      milestoneNum === 1
+        ? lockedBounty.m1_release_tx_hash
+        : lockedBounty.m2_release_tx_hash;
 
     if (STEP_ORDER[currentStep] < STEP_ORDER.RELEASED) {
       const releaseResp = await params.twClient.releaseMilestoneFunds({
@@ -305,11 +379,12 @@ export async function processCiProofWebhook(params: {
       releaseTxHash = txHash;
       await updateMilestoneCheckpoint(
         params.db,
-        bounty.id,
+        lockedBounty.id,
         milestoneNum,
         "RELEASED",
         releaseTxHash
       );
+      currentStep = "RELEASED";
     }
 
     await updateDeliveryOutcome(params.db, params.deliveryId, "ACCEPTED");
@@ -318,7 +393,7 @@ export async function processCiProofWebhook(params: {
       status: 200,
       body: {
         ok: true,
-        bountyId: bounty.id,
+        bountyId: lockedBounty.id,
         stage: payload.stage,
         milestoneIndex: Number(milestoneIndex),
         lockedTestSha256: payload.testSha256,
@@ -328,6 +403,9 @@ export async function processCiProofWebhook(params: {
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
+    if (currentStep !== "RELEASED") {
+      await releaseMilestoneLock(params.db, lockedBounty.id, milestoneNum, currentStep);
+    }
     await updateDeliveryOutcome(params.db, params.deliveryId, "FAILED_UPSTREAM", message);
 
     if (err instanceof UpstreamTimeoutError) {

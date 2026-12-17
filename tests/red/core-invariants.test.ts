@@ -12,6 +12,7 @@ import { createDbClient, initSchema } from "@/lib/db/client";
 import {
   createBounty,
   getBountyById,
+  listDeliveriesByBountyId,
   markBountyDeployed,
   markBountyFunded,
 } from "@/lib/db/bounties";
@@ -60,6 +61,7 @@ function createMockTwClient(
   options?: {
     timeoutMs?: number;
     hangOnPath?: string;
+    delayMs?: number;
     onCall?: (call: RecordedCall) => void;
   }
 ) {
@@ -76,6 +78,10 @@ function createMockTwClient(
     const call: RecordedCall = { url, method, body };
     calls.push(call);
     options?.onCall?.(call);
+
+    if (options?.delayMs && options.delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+    }
 
     if (options?.hangOnPath && url.includes(options.hangOnPath)) {
       return new Promise<Response>((_resolve, reject) => {
@@ -440,5 +446,67 @@ describe("Buruu Gate 5 Mandatory Red-Green Suite", () => {
     expect(afterRetry?.status).toBe("M1_PAID");
     expect(afterRetry?.m1_step).toBe("RELEASED");
     expect(afterRetry?.m1_release_tx_hash).toBeTruthy();
+  });
+
+  it("6. test_concurrent_prove_bug_deliveries_only_execute_once", async () => {
+    const { client, calls } = createMockTwClient(attestorKp.publicKey(), {
+      delayMs: 30,
+    });
+
+    const rawBody = JSON.stringify({
+      bountyId: "bounty-1",
+      repoSlug: "rebel/buruu-demo-repo",
+      prNumber: 1,
+      commitSha: "6666666666666666",
+      stage: "PROVE_BUG",
+      testFilePath: "tests/bug.test.ts",
+      testSha256: TEST_SHA_LOCKED,
+      testResult: "FAIL",
+    });
+    const sig = computeWebhookSignature(rawBody, WEBHOOK_SECRET);
+
+    const [resA, resB] = await Promise.all([
+      processCiProofWebhook({
+        rawBody,
+        signatureHeader: sig,
+        deliveryId: "gh-49579840095-1",
+        db,
+        twClient: client,
+        webhookSecret: WEBHOOK_SECRET,
+        attestorSecret: attestorKp.secret(),
+      }),
+      processCiProofWebhook({
+        rawBody,
+        signatureHeader: sig,
+        deliveryId: "gh-49579837424-1",
+        db,
+        twClient: client,
+        webhookSecret: WEBHOOK_SECRET,
+        attestorSecret: attestorKp.secret(),
+      }),
+    ]);
+
+    const statuses = [resA.status, resB.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+
+    const loser = resA.status === 409 ? resA : resB;
+    expect(["CONCURRENT_PROCESSING", "MILESTONE_ALREADY_CLAIMED"]).toContain(
+      loser.body.code
+    );
+
+    // Exactly 6 calls (3 prepare + 3 send-transaction), never 12
+    expect(calls.length).toBe(6);
+
+    const deliveries = await listDeliveriesByBountyId(db, "bounty-1");
+    expect(deliveries.length).toBe(2);
+    expect(deliveries.map((d) => d.outcome).sort()).toEqual([
+      "ACCEPTED",
+      "REJECTED",
+    ]);
+
+    const bounty = await getBountyById(db, "bounty-1");
+    expect(bounty?.status).toBe("M1_PAID");
+    expect(bounty?.m1_step).toBe("RELEASED");
+    expect(bounty?.m1_release_tx_hash).toBeTruthy();
   });
 });
